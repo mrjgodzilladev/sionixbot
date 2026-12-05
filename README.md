@@ -72,3 +72,9 @@ Feito com 💙 e muito café por **MrJGodzilla**.
 *Um projeto feito para aprender, compartilhar e facilitar a vida de quem quer ter seu próprio bot.*
 
 </div>
+
+## Community Operations Studio V2
+
+Execute `npm ci --ignore-scripts` e `npm run demo` para explorar o Studio com registros fictícios em `http://127.0.0.1:3840`. O bot continua com `npm start`, com o Studio desativado por padrão. Para usar o painel com o bot, consulte a [dashboard](docs/dashboard.md) e o [OAuth](docs/autenticacao.md).
+
+A V2 local inclui revisão manual de tempbans e exige recriar painéis de cargos legados para aprovar seus acessos. Confira [migração](docs/migracao.md), [matriz de módulos](docs/dashboard.md) e [estado da entrega](docs/IMPLEMENTATION-STATUS.md).

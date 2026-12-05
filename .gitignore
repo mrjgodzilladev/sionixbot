@@ -23,3 +23,5 @@ transcricoes/
 tmp/
 *.tmp
 artifacts/
+test-results/
+playwright-report/

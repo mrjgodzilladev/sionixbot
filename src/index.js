@@ -26,8 +26,16 @@ async function main() {
         }),
         rest: { timeout: 15_000, retries: 2 },
     });
+    let studioStartup;
     const stop = createShutdown({
-        destroyClient: () => client.destroy(),
+        destroyClient: async () => {
+            try {
+                const stopStudio = await studioStartup?.catch(() => undefined);
+                await stopStudio?.();
+            } finally {
+                await client.destroy();
+            }
+        },
         stopJobs: () => scheduler.parar(),
         closeStore: () => db.raw.close(),
     });
@@ -65,7 +73,11 @@ async function main() {
         if (!client.commands.size) throw new Error('Nenhum comando foi carregado.');
         loadEvents(client);
         client.once('clientReady', () => { if (!stopping) scheduler.iniciar(client); });
-        await client.login(config.token);
+        if (process.env.ENABLE_STUDIO === '1') {
+            studioStartup = require('./web/start').startProduction({ client, store: db, env: process.env });
+            await studioStartup;
+        }
+        if (!stopping) await client.login(config.token);
     } catch {
         if (stopping) return;
         log.error('Falha ao iniciar a sessão do bot.');

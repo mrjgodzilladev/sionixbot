@@ -1,10 +1,9 @@
 const { createJobRunner } = require('./job-runner');
+const { startJobLoop } = require('./job-loop');
 const db = require('./database');
 const { base } = require('./embed');
 
-let timer;
-let runner;
-let stopped = true;
+let stopLoop;
 
 async function perform(client, job, payload) {
     if (job.kind === 'reminder') {
@@ -28,30 +27,18 @@ async function perform(client, job, payload) {
         throw error;
     });
     if (!ban || ban.reason !== payload.banReason) return 'stale';
-    await guild.members.unban(payload.userId, 'Tempban SionixBot expirado');
+    return 'review_required';
 }
 
 module.exports = {
     perform,
     iniciar(client) {
-        if (!stopped) return;
-        stopped = false;
-        runner = createJobRunner({ store: db, perform: (job, payload) => perform(client, job, payload) });
-        async function loop() {
-            try {
-                await runner.tick();
-            } catch {
-                process.emitWarning('Falha no armazenamento do agendador.');
-            } finally {
-                if (!stopped) timer = setTimeout(loop, 500).unref();
-            }
-        }
-        void loop();
+        if (stopLoop) return;
+        const runner = createJobRunner({ store: db, perform: (job, payload) => perform(client, job, payload) });
+        stopLoop = startJobLoop(runner, () => process.emitWarning('Falha no armazenamento do agendador.'));
     },
     async parar() {
-        stopped = true;
-        clearTimeout(timer);
-        timer = undefined;
-        await runner?.drain();
+        await stopLoop?.();
+        stopLoop = undefined;
     },
 };

@@ -9,3 +9,5 @@ A instalação local padrão usa apenas o intent Guilds. Ative módulos opcionai
 A recuperação de mensagens e a transcrição automática ficam desativadas. Nuke e sanções automáticas por contagem de avisos ficam desativados. Use [Permissões](docs/permissoes.md) para definir a função de cada cargo.
 
 Veja a [revisão da baseline](docs/LEGACY-AUDIT.md) e a [validação local](docs/validacao.md).
+
+O Studio fica desativado por padrão e escuta somente em loopback quando habilitado. Consulte [autenticação](docs/autenticacao.md), [privacidade](docs/privacidade.md) e o [relatório da V2](docs/AUDIT-V2.md). Não inclua credenciais, arquivos SQLite históricos ou transcrições em reportes.

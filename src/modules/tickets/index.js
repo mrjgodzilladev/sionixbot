@@ -3,8 +3,7 @@ const { base, erro } = require('../../core/embed');
 const config = require('../../core/config');
 const db = require('../../core/database');
 const { revalidarAcao } = require('../../core/permissions');
-const { canCloseTicket } = require('../../core/authorization');
-const closing = new Set();
+const { closeTicket } = require('./close');
 const opening = new Set();
 
 module.exports = {
@@ -93,32 +92,10 @@ module.exports = {
         const deny = () => interaction.editReply({ content: 'Você não pode fechar este ticket.' });
         await interaction.deferReply({ flags: 64 });
         if (!guild || interaction.guildId !== guild.id || originalChannel?.guildId !== guild.id
-            || originalChannel.id !== interaction.channelId || originalChannel.type !== ChannelType.GuildText
-            || closing.has(originalChannel.id)) return deny();
-
-        closing.add(originalChannel.id);
-        try {
-            await guild.roles.fetch();
-            const [actor, bot, channel] = await Promise.all([
-                guild.members.fetch({ user: user.id, force: true }),
-                guild.members.fetchMe({ force: true }),
-                guild.channels.fetch(originalChannel.id, { force: true }),
-            ]);
-            if (channel?.guildId !== guild.id || channel.type !== ChannelType.GuildText) return deny();
-            const supportRole = config.forGuild(guild.id).tickets.supportRoleId;
-            const ticket = db.getTicketByChannel(guild.id, channel.id);
-            if (!canCloseTicket(ticket, {
-                guildId: guild.id, channelId: channel.id, userId: actor.id,
-                managesChannels: actor.permissionsIn(channel).has(PermissionFlagsBits.ManageChannels),
-                supportMember: !!supportRole && supportRole !== guild.id && actor.roles.cache.has(supportRole),
-                botManagesChannel: bot.permissionsIn(channel).has(PermissionFlagsBits.ManageChannels),
-            })) return deny();
-
-            await channel.delete('Fechado por solicitação autorizada');
-            db.closeTicket(guild.id, channel.id, user.id, 'Fechado via botão');
-            return await interaction.editReply({ content: 'Ticket fechado.' }).catch(() => {});
-        } finally {
-            closing.delete(originalChannel.id);
-        }
+            || originalChannel.id !== interaction.channelId || originalChannel.type !== ChannelType.GuildText) return deny();
+        const closed = await closeTicket({ store: db, getSettings: () => config.forGuild(guild.id).tickets,
+            guild, channelId: originalChannel.id, userId: user.id });
+        if (!closed) return deny();
+        return interaction.editReply({ content: 'Ticket fechado.' }).catch(() => {});
     }
 };

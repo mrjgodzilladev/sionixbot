@@ -18,3 +18,5 @@ O dono do ticket pode fechar seu próprio atendimento. A equipe precisa do cargo
 Botões de cargos publicados antes da V1 precisam ser recriados. A criação exige Gerenciar Cargos. A distribuição permite apenas permissões comuns de participação, inclusive na análise de permissões específicas de canais.
 
 [Portal de desenvolvedores Discord](https://discord.com/developers/docs) · [Referência discord.js](https://discord.js.org/)
+
+O Studio exige Gerenciar Servidor e participação atual na guild. A edição do Setup também exige Gerenciar Canais e Cargos. Consulte as regras de autenticação em [autenticacao.md](autenticacao.md). Os painéis de cargos legados precisam ser recriados. Sobrescritas de visibilidade para o cargo autoatribuível são rejeitadas e mudanças nas permissões aprovadas suspendem o painel quando usado.
