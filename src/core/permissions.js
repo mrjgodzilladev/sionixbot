@@ -13,10 +13,43 @@ const nomesPermissoes = {
 };
 
 module.exports = {
+    revalidarAcao: async (ctx, permission, targetId, botPermission = permission) => {
+        const guild = pegarGuild(ctx);
+        const source = ctx.interaction || ctx.message;
+        const actorId = ctx.interaction?.user.id || ctx.message?.author.id;
+        const channelId = source?.channelId;
+        const deny = async () => {
+            await responder(ctx, erro('As permissões ou o alvo mudaram. A ação foi cancelada.'));
+            return null;
+        };
+        if (!guild || guild.id !== source.guildId || !actorId || !channelId) return deny();
+        const flag = PermissionsBitField.Flags[permission];
+        if (!flag) return deny();
+
+        try {
+            await guild.roles.fetch();
+            const [actor, bot, channel, target] = await Promise.all([
+                guild.members.fetch({ user: actorId, force: true }),
+                guild.members.fetchMe({ force: true }),
+                guild.channels.fetch(channelId, { force: true }),
+                targetId && guild.members.fetch({ user: targetId, force: true }),
+            ]);
+            if (channel?.guildId !== guild.id || actor.id !== actorId
+                || !actor.permissionsIn(channel).has(flag)
+                || (botPermission && !bot.permissionsIn(channel).has(PermissionsBitField.Flags[botPermission]))) return deny();
+            if (targetId && (!target || target.id !== targetId || target.guild.id !== guild.id
+                || [actorId, bot.id, guild.ownerId].includes(target.id)
+                || (actorId !== guild.ownerId && actor.roles.highest.comparePositionTo(target.roles.highest) <= 0)
+                || bot.roles.highest.comparePositionTo(target.roles.highest) <= 0)) return deny();
+            return { channel, target };
+        } catch {
+            return deny();
+        }
+    },
     precisaPermissao: (ctx, p) => {
         const member = pegarMember(ctx);
         const guild = pegarGuild(ctx);
-        if (member?.id === guild?.ownerId) return true;
+        if (guild && member?.id === guild.ownerId) return true;
 
         if (!member?.permissions.has(PermissionsBitField.Flags[p])) {
             responder(ctx, erro(`Você não tem a permissão de **${nomesPermissoes[p] || p}** pra fazer isso. Pede pro admin do servidor te dar essa permissão!`));

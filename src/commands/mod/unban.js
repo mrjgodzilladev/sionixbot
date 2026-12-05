@@ -1,6 +1,6 @@
+const { revalidarAcao } = require('../../core/permissions');
 const { SlashCommandBuilder } = require('discord.js');
-const { sucesso, erro } = require('../../core/embed');
-const { precisaPermissao, precisaBotPermissao } = require('../../core/permissions');
+const { sucesso, erro, safeReply } = require('../../core/embed');
 const { logModeracao } = require('../../core/logs');
 const { check } = require('../../core/cooldown');
 const db = require('../../core/database');
@@ -12,29 +12,35 @@ module.exports = {
     async execute({ client, interaction, message, args, isSlash }) {
         const ctx = { client, interaction, message };
         if (!check(isSlash ? interaction.user.id : message.author.id, 'unban', 3000)) return;
-        if (!precisaPermissao(ctx, 'BanMembers') || !precisaBotPermissao(ctx, 'BanMembers')) return;
+        if (isSlash) await interaction.deferReply({ flags: 64 });
+        const action = await revalidarAcao(ctx, 'BanMembers');
+        if (!action) return;
 
         const id = isSlash ? interaction.options.getString('id') : args[0];
-        if (!/^\d+$/.test(id)) return isSlash ? interaction.reply({ content: 'ID inválido.', flags: 64 }) : message.reply('ID inválido.');
+        if (!/^\d+$/.test(id)) return safeReply(ctx, { content: 'ID inválido.' });
 
         try {
             const guild = isSlash ? interaction.guild : message.guild;
-            const banido = await guild.bans.fetch(id).catch(() => null);
+            const banido = await guild.bans.fetch({ user: id, force: true }).catch(error => {
+                if (error.code === 10026) return null;
+                throw error;
+            });
             if (!banido) {
                 const embed = erro('Esse usuário não está banido.');
-                return isSlash ? interaction.reply({ embeds: [embed], flags: 64 }) : message.reply({ embeds: [embed] });
+                return safeReply(ctx, { embeds: [embed] });
             }
 
+            if (!await revalidarAcao(ctx, 'BanMembers')) return;
             await guild.members.unban(id, `Desbanido por ${isSlash ? interaction.user.tag : message.author.tag}`);
 
             const embed = sucesso(`**${banido.user.tag}** foi desbanido.`);
-            isSlash ? await interaction.reply({ embeds: [embed] }) : await message.reply({ embeds: [embed] });
+            await safeReply(ctx, { embeds: [embed] });
 
             db.registrarAcao(guild.id, isSlash ? interaction.user.id : message.author.id, id, 'unban', 'Desbanido');
-            await logModeracao(client, { acao: 'Unban', moderador: isSlash ? interaction.user : message.author, alvo: banido.user, motivo: 'Desbanido' });
+            await logModeracao(client, { guildId: (interaction || message).guildId, acao: 'Unban', moderador: isSlash ? interaction.user : message.author, alvo: banido.user, motivo: 'Desbanido' });
         } catch (err) {
             const embed = erro(`Erro ao desbanir: \`${err.message}\``);
-            isSlash ? interaction.reply({ embeds: [embed], flags: 64 }) : message.reply({ embeds: [embed] });
+            safeReply(ctx, { embeds: [embed] });
         }
     },
 };

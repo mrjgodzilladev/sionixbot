@@ -1,6 +1,6 @@
+const { revalidarAcao } = require('../../core/permissions');
 const { SlashCommandBuilder } = require('discord.js');
-const { sucesso, erro } = require('../../core/embed');
-const { precisaPermissao } = require('../../core/permissions');
+const { sucesso, erro, safeReply } = require('../../core/embed');
 const { logModeracao } = require('../../core/logs');
 const { check } = require('../../core/cooldown');
 const db = require('../../core/database');
@@ -12,12 +12,14 @@ module.exports = {
     async execute({ client, interaction, message, args, isSlash }) {
         const ctx = { client, interaction, message };
         if (!check(isSlash ? interaction.user.id : message.author.id, 'unwarn', 2000)) return;
-        if (!precisaPermissao(ctx, 'ModerateMembers')) return;
+        if (isSlash) await interaction.deferReply({ flags: 64 });
+        const action = await revalidarAcao(ctx, 'ModerateMembers', undefined, null);
+        if (!action) return;
 
         const id = isSlash ? interaction.options.getInteger('id') : parseInt(args[0]);
         if (!id) {
             const embed = erro('Precisa do ID do aviso.');
-            return isSlash ? interaction.reply({ embeds: [embed], flags: 64 }) : message.reply({ embeds: [embed] });
+            return safeReply(ctx, { embeds: [embed] });
         }
 
         const guild = isSlash ? interaction.guild : message.guild;
@@ -25,11 +27,11 @@ module.exports = {
 
         if (res.changes === 0) {
             const embed = erro(`Aviso #${id} não encontrado.`);
-            return isSlash ? interaction.reply({ embeds: [embed], flags: 64 }) : message.reply({ embeds: [embed] });
+            return safeReply(ctx, { embeds: [embed] });
         }
 
         const embed = sucesso(`Aviso #${id} removido.`);
-        isSlash ? await interaction.reply({ embeds: [embed] }) : await message.reply({ embeds: [embed] });
-        await logModeracao(client, { acao: 'Unwarn', moderador: isSlash ? interaction.user : message.author, alvo: { tag: 'removido', id: '-' }, motivo: `Removeu aviso #${id}` });
+        await safeReply(ctx, { embeds: [embed] });
+        await logModeracao(client, { guildId: (interaction || message).guildId, acao: 'Unwarn', moderador: isSlash ? interaction.user : message.author, alvo: { tag: 'removido', id: '-' }, motivo: `Removeu aviso #${id}` });
     },
 };

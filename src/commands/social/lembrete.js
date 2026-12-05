@@ -2,10 +2,11 @@ const { SlashCommandBuilder } = require('discord.js');
 const { sucesso, erro } = require('../../core/embed');
 const { check } = require('../../core/cooldown');
 const db = require('../../core/database');
-const scheduler = require('../../core/scheduler');
+const { randomUUID } = require('node:crypto');
 
 // Converte "1d2h30m" para milissegundos
 function parseTempo(str) {
+    if (typeof str !== 'string' || !/^(?:\d+[dhms])+$/i.test(str)) return null;
     const regex = /(\d+)(d|h|m|s)/g;
     let match, total = 0, encontrou = false;
     while ((match = regex.exec(str.toLowerCase())) !== null) {
@@ -38,20 +39,18 @@ module.exports = {
         const ms = parseTempo(tempoStr);
         if (!ms || ms < 1000) return isSlash ? interaction.reply({ content: 'Tempo inválido. Use 10m, 1h, 1d.', flags: 64 }) : message.reply('Tempo inválido.');
         if (ms > 30 * 86400000) return isSlash ? interaction.reply({ content: 'O limite é 30 dias.', flags: 64 }) : message.reply('O limite é 30 dias.');
-        if (!msg) return isSlash ? interaction.reply({ content: 'Falta a mensagem!', flags: 64 }) : message.reply('Falta a mensagem!');
+        if (!msg || msg.length > 2000) return isSlash ? interaction.reply({ content: 'Escreva uma mensagem de até 2.000 caracteres.', flags: 64 }) : message.reply('Escreva uma mensagem de até 2.000 caracteres.');
 
         const guildId = isSlash ? interaction.guild.id : message.guild.id;
         const userId = isSlash ? interaction.user.id : message.author.id;
-        const channelId = isSlash ? interaction.channel.id : message.channel.id;
         const expiresAt = Date.now() + ms;
+        const jobId = randomUUID();
+        if (!db.enqueueJob(jobId, guildId, 'reminder', { userId, message: msg }, expiresAt)) {
+            const payload = { content: 'O limite de agendamentos foi atingido.' };
+            return isSlash ? interaction.reply({ ...payload, flags: 64 }) : message.reply(payload);
+        }
 
-        db.addReminder(userId, channelId, guildId, msg, expiresAt);
-
-        // Pega o ID do último inserido para o scheduler
-        const id = db.raw.prepare('SELECT last_insert_rowid() as id').get().id;
-        scheduler.agendarLembrete(client, { id, user_id: userId, mensagem: msg, expires_at: expiresAt });
-
-        const embed = sucesso(`Lembrete agendado para <t:${Math.floor(expiresAt / 1000)}:f> (<t:${Math.floor(expiresAt / 1000)}:R>).\nEu vou te mandar uma DM!`);
+        const embed = sucesso(`Lembrete agendado para <t:${Math.floor(expiresAt / 1000)}:f> (<t:${Math.floor(expiresAt / 1000)}:R>).\nEu vou te mandar uma DM. Para cancelar, use o ID \`${jobId}\`.`);
         return isSlash ? interaction.reply({ embeds: [embed], flags: 64 }) : message.reply({ embeds: [embed] });
     }
 };

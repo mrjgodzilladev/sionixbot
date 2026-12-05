@@ -9,7 +9,7 @@ async function montarEmbedPoll(poll) {
     const results = db.getPollResults(poll.id);
 
     const counts = new Array(opts.length).fill(0);
-    results.forEach(r => { counts[r.option_index] = r.count; });
+    results.forEach(r => { if (r.option_index >= 0 && r.option_index < opts.length) counts[r.option_index] = r.count; });
 
     const totalVotos = counts.reduce((a, b) => a + b, 0);
     const descricao = `**${poll.question}**\n\n` + opts.map((opt, i) => {
@@ -27,13 +27,13 @@ async function montarEmbedPoll(poll) {
 
 module.exports = {
     categoria: 'Social', exemplo: '/enquete',
-    data: new SlashCommandBuilder().setName('enquete').setDescription('Cria uma enquete').addStringOption(o => o.setName('pergunta').setDescription('A pergunta').setRequired(true)).addStringOption(o => o.setName('opcoes').setDescription('Separe as opções por vírgula (máximo 5)').setRequired(true)),
+    data: new SlashCommandBuilder().setName('enquete').setDescription('Cria uma enquete').addStringOption(o => o.setName('pergunta').setDescription('A pergunta').setMaxLength(200).setRequired(true)).addStringOption(o => o.setName('opcoes').setDescription('Separe as opções por vírgula (máximo 5)').setRequired(true)),
     async execute({ interaction, isSlash }) {
         if (!isSlash || !check(interaction.user.id, 'enquete', 5000)) return;
         const pergunta = interaction.options.getString('pergunta');
         const opcoes = interaction.options.getString('opcoes').split(',').map(o => o.trim()).slice(0, 5);
 
-        if (opcoes.length < 2) return interaction.reply({ embeds: [erro('Precisa de pelo menos 2 opções separadas por vírgula.')], flags: 64 });
+        if (opcoes.length < 2 || opcoes.some(option => !option || option.length > 120)) return interaction.reply({ embeds: [erro('Use de 2 a 5 opções com até 120 caracteres.')], flags: 64 });
 
         const embed = base({
             titulo: '📊 Enquete',

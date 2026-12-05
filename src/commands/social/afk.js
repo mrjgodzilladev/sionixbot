@@ -11,9 +11,9 @@ module.exports = {
         const guildId = isSlash ? interaction.guild.id : message.guild.id;
         const userId = isSlash ? interaction.user.id : message.author.id;
 
-        db.setAfk(guildId, userId, motivo);
+        db.setAfk(guildId, userId, motivo.slice(0, 180));
 
-        const embed = base({ titulo: '💤 Modo AFK ativado', descricao: `Vou avisar se alguém te marcar.\n**Motivo:** ${motivo}`, tipo: 'info' });
+        const embed = base({ titulo: '💤 Modo AFK ativado', descricao: `Seu status foi registrado. ${process.env.ENABLE_PREFIX === '1' ? 'Vou avisar se alguém te marcar.' : 'Os avisos por menção dependem do módulo de mensagens.'}\n**Motivo:** ${motivo}`, tipo: 'info' });
         return isSlash ? interaction.reply({ embeds: [embed] }) : message.reply({ embeds: [embed] });
     }
 };
