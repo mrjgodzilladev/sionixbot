@@ -1,25 +1,23 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { parseLocalConfig, guildSettings } = require('./config-contract');
+const { parseLocalConfig } = require('./config-contract');
+const { readSettings, saveSettings, validId, validateSettings } = require('./guild-settings');
 const defaults = require('../../config.example.json');
 
 const ROOT = path.join(__dirname, '..', '..');
 require('dotenv').config({ path: path.join(ROOT, '.env') });
 
 const guildId = process.env.GUILD_ID || null;
-const validId = value => typeof value === 'string' && /^\d{17,20}$/.test(value);
-const validate = value => guildSettings(defaults, value);
-
 function forGuild(id) {
-    const json = id && require('./database').getSettings(id);
-    return validate(json ? parseLocalConfig(json) : {});
+    return readSettings(id && require('./database'), id).settings;
 }
 
 function updateGuild(id, update) {
     if (!validId(id)) throw new Error('Servidor inválido.');
-    const config = forGuild(id);
-    update(config);
-    require('./database').putSettings(id, validate(config));
+    const store = require('./database');
+    const { settings, revision } = readSettings(store, id);
+    update(settings);
+    if (!saveSettings(store, id, revision, settings)) throw new Error('A configuração mudou. Tente novamente.');
 }
 
 function importLegacy() {
@@ -29,7 +27,7 @@ function importLegacy() {
     const stat = fs.statSync(file);
     if (!stat.isFile() || stat.size > 32768) throw new Error('O arquivo legado deve ter até 32 KiB.');
     const local = parseLocalConfig(fs.readFileSync(file, 'utf8'));
-    require('./database').importSettings(guildId, validate(local));
+    require('./database').importSettings(guildId, validateSettings(local));
 }
 
 module.exports = {

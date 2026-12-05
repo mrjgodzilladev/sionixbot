@@ -15,3 +15,7 @@ npm run data -- restore backups/sionix-antes-da-atualizacao.db backups/sionix-ve
 ```
 
 O comando restaura em um arquivo novo e valida a cópia. Pare o processo antes da troca. Preserve o conjunto anterior do banco e seus auxiliares em uma pasta separada para investigação. Mova a cópia validada para `data/sionix.db` com o bot parado. Se o banco estiver ilegível, mantenha a instalação fora do ar até restaurar um backup conhecido. Para voltar à 2.1.0, use o backup anterior à migração.
+
+## Migração local para Studio V2
+
+Pare os escritores e faça backup pelos comandos de dados antes da primeira inicialização. A migração incrementa o schema para gravar revisões de configuração e aprovações de painéis. Recrie os painéis legados após revisar o cargo. Tempbans agendados compatíveis passam à revisão manual. Para voltar ao software anterior, restaure um backup compatível com ele em arquivo novo, seguindo o procedimento offline acima. Revise exclusões efetuadas após o backup antes de retomar a operação.

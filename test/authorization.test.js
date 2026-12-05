@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { PermissionFlagsBits: P } = require('discord.js');
+const { PermissionFlagsBits: P, PermissionsBitField } = require('discord.js');
 const { canCloseTicket, matchesRolePanel } = require('../dist/core/authorization');
 const { resolveRoleAction } = require('../dist/core/role-panel');
 
@@ -26,22 +26,33 @@ test('legacy and copied role buttons do not match the registered panel', () => {
 });
 
 test('role permission and hierarchy revocations are checked on subsequent requests', async () => {
-    const role = { id: 'r', permissions: { bitfield: P.ViewChannel } };
+    const role = { id: 'r', permissions: new PermissionsBitField(P.ViewChannel) };
+    const everyone = { id: 'g', permissions: new PermissionsBitField(P.ViewChannel) };
+    const channels = new Map();
     let actorManagesRoles = true;
     let hierarchy = 1;
     const actor = { id: 'member', permissions: { has: () => actorManagesRoles }, roles: { highest: { comparePositionTo: () => hierarchy } } };
     const bot = { ...actor, permissions: { has: (flag) => flag === P.ManageRoles } };
     const guild = {
         id: 'g', ownerId: 'owner',
-        roles: { fetch: async () => new Map([['r', role]]) },
-        channels: { fetch: async () => new Map() },
+        roles: { fetch: async () => new Map([['r', role], ['g', everyone]]) },
+        channels: { fetch: async () => channels },
         members: { fetch: async () => actor, fetchMe: async () => bot },
     };
     const interaction = { guild, guildId: 'g', channel: { guildId: 'g' }, user: { id: actor.id } };
     assert.ok(await resolveRoleAction(interaction, role.id, true));
     actorManagesRoles = false;
     assert.equal(await resolveRoleAction(interaction, role.id, true), null);
-    assert.ok(await resolveRoleAction(interaction, role.id));
+    const approved = await resolveRoleAction(interaction, role.id);
+    assert.ok(approved);
+    everyone.permissions.remove(P.ViewChannel);
+    assert.equal(await resolveRoleAction(interaction, role.id), null);
+    everyone.permissions.add(P.ViewChannel);
+    const override = { allow: new PermissionsBitField(P.ViewChannel), deny: new PermissionsBitField() };
+    channels.set('private', { id: 'private', permissionOverwrites: { cache: new Map([['r', override]]) } });
+    assert.equal(await resolveRoleAction(interaction, role.id), null);
+    override.allow = new PermissionsBitField(P.SendMessages);
+    assert.notEqual((await resolveRoleAction(interaction, role.id)).approval, approved.approval);
     role.permissions.bitfield |= P.ManageWebhooks;
     assert.equal(await resolveRoleAction(interaction, role.id), null);
     role.permissions.bitfield = P.ViewChannel;

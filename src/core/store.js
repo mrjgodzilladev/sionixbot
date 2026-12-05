@@ -49,6 +49,13 @@ const migrations = [
     CREATE INDEX history_guild_target ON stats_mod (guild_id,alvo_id,created_at DESC);
     CREATE INDEX tickets_guild_owner ON tickets (guild_id,user_id) WHERE status='aberto';
     `,
+    `
+    ALTER TABLE role_panels ADD COLUMN approval TEXT;
+    ALTER TABLE guild_settings ADD COLUMN revision INTEGER NOT NULL DEFAULT 1;
+    CREATE INDEX jobs_guild_due ON jobs (guild_id, due_at DESC, id DESC);
+    CREATE INDEX tickets_guild_id ON tickets (guild_id, id DESC);
+    CREATE INDEX moderation_guild_id ON stats_mod (guild_id, id DESC);
+    `,
 ];
 
 function transaction(db, operation) {
@@ -89,8 +96,15 @@ function createStore(filename) {
     return {
         raw: db,
         getSettings: (guild) => db.prepare('SELECT settings FROM guild_settings WHERE guild_id=?').get(guild)?.settings,
+        getSettingsSnapshot: (guild) =>
+            db.prepare('SELECT settings, revision FROM guild_settings WHERE guild_id=?').get(guild),
         putSettings: (guild, settings) => db.prepare(`INSERT INTO guild_settings (guild_id,settings) VALUES (?,?)
-            ON CONFLICT(guild_id) DO UPDATE SET settings=excluded.settings`).run(guild, JSON.stringify(settings)),
+            ON CONFLICT(guild_id) DO UPDATE SET settings=excluded.settings,revision=revision+1`).run(guild, JSON.stringify(settings)),
+        replaceSettings: (guild, revision, settings) => revision === 0
+            ? db.prepare('INSERT OR IGNORE INTO guild_settings (guild_id, settings) VALUES (?,?)')
+                .run(guild, JSON.stringify(settings)).changes === 1
+            : db.prepare('UPDATE guild_settings SET settings=?, revision=revision+1 WHERE guild_id=? AND revision=?')
+                .run(JSON.stringify(settings), guild, revision).changes === 1,
         importSettings: (guild, settings) =>
             db.prepare('INSERT OR IGNORE INTO guild_settings (guild_id,settings) VALUES (?,?)').run(guild, JSON.stringify(settings)),
         findOpenTicket: (guild, user) =>
@@ -117,7 +131,15 @@ function createStore(filename) {
                   AND json_extract(payload,'$.userId')=?`).run(guild, id, user),
         cancelJob: (guild, id) =>
             db.prepare("UPDATE jobs SET status='cancelled',outcome='cancelled' WHERE guild_id=? AND id=? AND status='pending'").run(guild, id),
-        registerRolePanel: (g, c, m, r) => db.prepare('INSERT INTO role_panels (guild_id,channel_id,message_id,role_id) VALUES (?,?,?,?)').run(g, c, m, r),
+        cancelPendingReminder: (guild, id) =>
+            db.prepare(`UPDATE jobs SET status='cancelled',outcome='cancelled'
+                WHERE guild_id=? AND id=? AND status='pending' AND kind='reminder'`).run(guild, id),
+        registerRolePanel: (g, c, m, r, approval) =>
+            db.prepare('INSERT INTO role_panels (guild_id,channel_id,message_id,role_id,approval) VALUES (?,?,?,?,?)')
+                .run(g, c, m, r, approval),
+        suspendRolePanel: (g, m, approval) =>
+            db.prepare('UPDATE role_panels SET approval=NULL WHERE guild_id=? AND message_id=? AND approval=?')
+                .run(g, m, approval),
         getRolePanel: (g, m) => db.prepare('SELECT * FROM role_panels WHERE guild_id=? AND message_id=?').get(g, m),
         addWarn: (g, u, m, r) => db.prepare('INSERT INTO warns (guild_id, user_id, moderator_id, reason, created_at) VALUES (?,?,?,?,?)').run(g, u, m, r, Date.now()),
         getWarns: (g, u) => db.prepare('SELECT * FROM warns WHERE guild_id=? AND user_id=? ORDER BY created_at DESC,id DESC LIMIT 10').all(g, u),
@@ -140,6 +162,7 @@ function createStore(filename) {
         endGiveaway: (g) => db.prepare('UPDATE giveaways SET ended=1 WHERE id=?').run(g),
         createTicket: (g, c, u, cat) => db.prepare('INSERT INTO tickets (guild_id,channel_id,user_id,category,created_at) VALUES (?,?,?,?,?)').run(g, c, u, cat, Date.now()),
         getTicketByChannel: (g, c) => db.prepare('SELECT * FROM tickets WHERE guild_id=? AND channel_id=?').get(g, c),
+        getTicketById: (g, id) => db.prepare('SELECT * FROM tickets WHERE guild_id=? AND id=?').get(g, id),
         closeTicket: (g, c, u, r) => db.prepare("UPDATE tickets SET status='fechado', closed_at=?, closed_by=?, close_reason=? WHERE guild_id=? AND channel_id=? AND status='aberto'").run(Date.now(), u, r, g, c),
         setAfk: (g, u, r) => db.prepare('INSERT OR REPLACE INTO afk (guild_id,user_id,reason,since) VALUES (?,?,?,?)').run(g, u, r, Date.now()),
         getAfk: (g, u) => db.prepare('SELECT * FROM afk WHERE guild_id=? AND user_id=?').get(g, u),

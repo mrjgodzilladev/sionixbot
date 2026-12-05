@@ -12,3 +12,9 @@
 ## 2.1.0
 
 Versão legada preservada no histórico do repositório.
+
+## V2 do Studio — desenvolvimento local
+
+- Dashboard opcional, demo descartável, OAuth Discord e configuração visual com revisão.
+- Fila adaptativa, expiração de tempban para revisão manual e novo ciclo de aprovação dos painéis de cargo.
+- Consultas de operação, moderação e atendimento, testes HTTP e de navegador.

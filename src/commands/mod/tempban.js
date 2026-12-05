@@ -46,9 +46,9 @@ module.exports = {
                 return safeReply(ctx, { embeds: [erro('O limite de agendamentos foi atingido.')] });
             }
             await alvo.ban({ reason: banReason });
-            await alvo.send({ embeds: [erro(`Seu acesso foi suspenso por ${dias} dia(s).`)] }).catch(() => {});
+            await alvo.send({ embeds: [erro(`Seu acesso foi suspenso. A moderação poderá revisar o banimento em ${dias} dia(s).`)] }).catch(() => {});
 
-            const embed = sucesso(`**${alvo.user.tag}** foi banido por **${dias} dias**.\n**Motivo:** ${motivo}`);
+            const embed = sucesso(`**${alvo.user.tag}** foi banido. Revisão manual prevista em **${dias} dias**.\n**Motivo:** ${motivo}`);
             await safeReply(ctx, { embeds: [embed] });
             db.registrarAcao(alvo.guild.id, isSlash ? interaction.user.id : message.author.id, alvo.id, 'tempban', motivo);
             await logModeracao(client, { guildId: (interaction || message).guildId, acao: 'Tempban', moderador: isSlash ? interaction.user : message.author, alvo: alvo.user, motivo, extra: `${dias} dias` });

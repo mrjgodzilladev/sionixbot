@@ -24,3 +24,7 @@ npm start
 Abra `/setup`. Configure logs com `/config setlogs`, equipe com `/config setticket`, sugestões com `/config setsugestoes` e boas-vindas com `/config setwelcome`. Consulte o resultado em `/config ver`. Alterações se aplicam nas próximas interações. O prefixo e as notificações de AFK por mensagem exigem `ENABLE_PREFIX=1`. Boas-vindas e despedidas exigem `ENABLE_GREETINGS=1`.
 
 Hospede em um usuário sem privilégios com acesso de escrita ao diretório `data/`. Use um supervisor capaz de encaminhar SIGTERM e preserve o volume SQLite entre reinicializações. A instalação de referência utiliza apenas uma instância por banco. Uma hospedagem grátis pode suspender a instância ou apagar o disco. A compatibilidade depende do provedor.
+
+## Studio
+
+`ENABLE_STUDIO=1` carrega o painel. `STUDIO_PORT` escolhe a porta local e `STUDIO_ORIGIN` fixa a origem esperada. `STUDIO_CLIENT_ID` e `STUDIO_CLIENT_SECRET` pertencem à aplicação do bot. Consulte [autenticação](autenticacao.md) antes de habilitar. O comando `npm run demo` funciona sem essas credenciais.

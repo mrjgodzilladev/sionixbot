@@ -68,13 +68,20 @@ module.exports = {
                 // Cargos
                 if (id.startsWith('role:')) {
                     await interaction.deferReply({ flags: 64 });
+                    if (interaction.message.author.id !== client.user.id) {
+                        return interaction.editReply({ content: 'Este botão de cargo está indisponível.' });
+                    }
                     const request = {
                         guild_id: interaction.guildId, channel_id: interaction.channelId,
                         message_id: interaction.message.id, role_id: id.slice(5),
                     };
                     const panel = request.guild_id && db.getRolePanel(request.guild_id, request.message_id);
-                    const action = matchesRolePanel(panel, request) && await resolveRoleAction(interaction, request.role_id);
-                    if (!action) return interaction.editReply({ content: 'Este botão de cargo está indisponível.' });
+                    const approval = matchesRolePanel(panel, request) && panel.approval;
+                    const action = approval && await resolveRoleAction(interaction, request.role_id);
+                    if (!action || action.approval !== approval) {
+                        if (approval) db.suspendRolePanel(interaction.guildId, interaction.message.id, approval);
+                        return interaction.editReply({ content: 'Este botão de cargo está indisponível.' });
+                    }
                     const { actor, role } = action;
                     const removing = actor.roles.cache.has(role.id);
                     if (removing) await actor.roles.remove(role);

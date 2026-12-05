@@ -51,3 +51,37 @@ O rebuild da dependência legada foi bloqueado pela política de scripts do npm 
 - ZIP, SHA-256 e benchmarks estão em `artifacts/`. O ZIP inclui código-fonte e build. O HEAD permanece na baseline.
 
 Próxima operação quando houver autorização de validação externa — em uma comunidade exclusiva de teste, registrar os comandos na aplicação de teste e exercitar a matriz de permissões de `docs/permissoes.md`.
+
+## V2 — Onda 1, núcleo e segurança
+
+- Workspace e remoto conferidos. Branch `feature/sionixbot-v2`, HEAD `69295ea0ff8b5973d257a7fd36a57894d0ce279d`, Node 26.13.1 e npm 12.2.3. Antes das alterações passaram build, typecheck e 14 testes com 39 comandos carregados.
+- Benchmark V1 reproduzido com o script existente em uma execução local. Inicialização 2,492 ms, leitura p95 0,023234 ms, escrita p95 0,017313 ms, núcleo com 500 tarefas 56,912 ms, RSS final 71.774.208 bytes e heap final 4.290.064 bytes. CPU ociosa de 2,453 ms em 2.512,606 ms de relógio (~0,098%).
+- SB-14: o commit `88abb61` adicionou blobs `data/sionix.db-shm` (32.768 bytes) e `data/sionix.db-wal` (333.752 bytes), removidos em `43e06ea`. Os commits estão alcançáveis a partir de referências remotas locais. A possibilidade de dados privados no WAL segue inconclusiva. A distribuição pública definitiva fica pendente de análise autorizada pelo mantenedor.
+- SB-04: expirações compatíveis ficam registradas para revisão manual, sem chamada automática de desbanimento. SB-10: transcrições continuam desabilitadas. SB-13: loop com lotes seriais de até 20, pausa após rate limit e espera adaptativa ociosa. SB-18: criação vincula a aprovação do administrador às permissões atuais do cargo. Painéis legados ficam suspensos e alterações relevantes suspendem o painel ao tentar usá-lo. Sobrescritas que alteram a visibilidade são proibidas.
+- Build, typecheck e 14 testes passaram após as alterações, incluindo casos de expiração manual e canais privados. Integração real segue pendente.
+
+Próxima operação: medir o loop com o adaptador sintético e introduzir revisões de configuração antes da API web.
+
+## V2 — Ondas 2 e 3, Studio local
+
+- API opcional com HTTP nativo, OAuth2 Discord com state e PKCE S256, rotação de sessão em memória, CSRF, restrições de origem, rate limit, CSP e autorização por comunidade revalidada no servidor.
+- Demo separada e descartável. Command Center com contadores de SQLite e Setup Studio com prévia, referências Discord aprovadas e controle de revisão compartilhado com os comandos.
+- A suíte local passou com 17 testes. Playwright em Chromium passou em desktop e mobile para configuração, navegação, tema, reset e estado vazio. Capturas em `artifacts/capturas/`.
+
+## V2 — Ondas 4 e 5, módulos disponíveis
+
+- Consultas paginadas de moderação, revisão de tempbans, tickets, cargos, fila, sorteios, enquetes e sugestões. Cancelamento confirmado de lembretes pendentes. Segurança mostra referências inválidas. Observabilidade de processo exige operador explicitamente configurado ou a demo.
+- Tickets e cargos preservam ações do bot. O Studio usa a mesma política do botão para encerrar tickets, com confirmação e exigência adicional de Gerenciar Servidor e Canais. Mutação web de painéis, notas administrativas e automações declarativas ficam fora do primeiro corte. Data Center continua na CLI offline.
+
+Próxima operação: executar novamente testes HTTP e E2E após os incrementos de módulos e validar um ZIP extraído.
+
+## V2 — Onda 6, entrega local
+
+- Node 26.13.1 e npm 12.2.3. Build e typecheck passaram, 17 testes de núcleo/API passaram e 2 testes E2E passaram no Chromium em desktop e mobile. Auditoria do lockfile sem vulnerabilidades reportadas.
+- Relatórios em `docs/AUDIT-V2.md`, `docs/COMPARATIVO-V1-V2.md` e `docs/dashboard.md`. Dados de benchmark e capturas em `artifacts/`.
+- Nome: SionixBot — Community Operations Studio. Descrição: plataforma open-source de operação de comunidades Discord com bot autônomo e dashboard opcional. O manifesto conserva `3.0.0` neste snapshot, pois a expiração manual e a nova aprovação de painéis mudam o comportamento. Commit sugerido: `feat: adiciona Community Operations Studio V2 ao SionixBot`.
+- CI remota, integração Discord real e distribuição pública definitiva permanecem pendentes. Veja a matriz de módulos e o backlog V3.
+
+Próxima operação após a validação local do ZIP: com autorização específica, avaliar se o WAL histórico contém dados privados. A integração Discord exige uma aplicação e comunidade de teste autorizadas.
+
+Validação concluída no ZIP extraído: instalação offline pelo lockfile, typecheck, build, 17 testes e 2 E2E aprovados. Hash verificado. Evidências em `artifacts/validacao-studio-v2.txt`; o ZIP preserva o checkpoint imediatamente anterior à validação.

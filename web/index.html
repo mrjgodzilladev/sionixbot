@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>SionixBot · Community Operations Studio</title>
+  <link rel="stylesheet" href="/studio.css">
+  <script src="/studio.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Pular para o conteúdo</a>
+  <aside>
+    <a class="brand" href="#overview"><span aria-hidden="true">◉</span><span>SionixBot<small>Community Operations Studio</small></span></a>
+    <button id="menu" type="button" aria-controls="nav" aria-expanded="false" hidden>Módulos</button>
+    <nav aria-label="Módulos" id="nav" hidden></nav>
+  </aside>
+  <div class="workspace">
+    <header>
+      <label id="community-label" hidden>Comunidade <select id="community"></select></label>
+      <div class="utilities">
+        <span id="demo" class="badge" hidden>Demonstração</span>
+        <button id="theme" type="button" aria-pressed="false">Tema escuro</button>
+        <button id="logout" type="button" hidden>Sair</button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <p id="notice" role="status">Carregando Studio…</p>
+      <section id="content" aria-label="Conteúdo"></section>
+    </main>
+  </div>
+</body>
+</html>

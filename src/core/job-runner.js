@@ -21,6 +21,7 @@ function createJobRunner({ store, perform, now = Date.now }) {
                 status = 'cancelled';
                 outcome = 'stale';
             }
+            if (result === 'review_required') outcome = result;
         } catch (error) {
             const code = Number(error.status);
             const network = /^(ECONN|ETIMEDOUT|EAI_AGAIN|UND_ERR_)/.test(error.code || '');
@@ -33,6 +34,7 @@ function createJobRunner({ store, perform, now = Date.now }) {
             }
         }
         store.settleJob(job.id, job.attempts, status, next, outcome);
+        return outcome;
     }
 
     return { tick, drain: () => active };

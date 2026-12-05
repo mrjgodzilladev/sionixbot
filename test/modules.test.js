@@ -58,8 +58,8 @@ test('legacy modules load and tickets serialize requests using a fake Discord ad
         assert.equal(await perform(fakeClient, { guild_id: 'guild', kind: 'tempban' }, payload), 'stale');
         assert.equal(unbans, 0);
         banReason = payload.banReason;
-        await perform(fakeClient, { guild_id: 'guild', kind: 'tempban' }, payload);
-        assert.equal(unbans, 1);
+        assert.equal(await perform(fakeClient, { guild_id: 'guild', kind: 'tempban' }, payload), 'review_required');
+        assert.equal(unbans, 0);
 
         const request = user => ({
             guild, guildId: guild.id, channel, channelId: channel.id, user: { id: user },
@@ -74,6 +74,22 @@ test('legacy modules load and tickets serialize requests using a fake Discord ad
         assert.equal(deleted, 1);
         assert.equal(db.getTicketByChannel('guild', 'ticket').status, 'fechado');
         assert.equal(db.getTicketByChannel('other', 'ticket'), undefined);
+        const { closeTicket } = require('../dist/modules/tickets/close');
+        const webChannel = { ...channel, id: 'web-ticket' };
+        db.createTicket('guild', webChannel.id, 'owner', 'Suporte');
+        guild.channels.fetch = async () => webChannel;
+        let manageGuild = false;
+        guild.members.fetch = async ({ user }) => ({
+            id: user, permissions: { has: () => manageGuild },
+            roles: { cache: new Map() }, permissionsIn: () => permissions,
+        });
+        const web = { store: db, getSettings: () => ({ supportRoleId: 'support' }),
+            guild, channelId: webChannel.id, userId: 'owner', web: true };
+        assert.equal(await closeTicket(web), false);
+        manageGuild = true;
+        assert.equal(await closeTicket({ ...web, userId: 'visitor' }), false);
+        assert.equal(await closeTicket(web), true);
+        assert.equal(db.getTicketByChannel('guild', webChannel.id).close_reason, 'Fechado via Studio');
     } finally {
         for (const name of Object.keys(modules)) delete require.cache[require.resolve(name)];
         db.raw.close();

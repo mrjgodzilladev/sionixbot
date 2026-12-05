@@ -11,3 +11,7 @@ A API Discord pode aceitar uma DM e perder a resposta. Uma repetição pode entr
 O tamanho do arquivo principal é limitado a 256 MiB. O alvo de retenção do WAL é aplicado após checkpoint e o arquivo pode crescer enquanto houver leitores ativos. Mantenha monitoramento de disco e backup regular.
 
 [Node SQLite](https://nodejs.org/api/sqlite.html) · [SQLite Backup API](https://www.sqlite.org/backup.html)
+
+## Studio V2
+
+O bot carrega o adaptador web sob demanda. O núcleo e a API usam o mesmo SQLite e o mesmo contrato de configuração. Demo e produção têm pontos de entrada separados. O loop operacional tem um job ativo por vez e drena antes do fechamento do banco. Veja o [ADR](ADR-V2.md).

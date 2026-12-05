@@ -12,7 +12,8 @@ module.exports = {
         const cargo = interaction.options.getRole('cargo');
         const texto = interaction.options.getString('texto');
 
-        if (!cargo || !await resolveRoleAction(interaction, cargo.id, true)) {
+        const action = cargo && await resolveRoleAction(interaction, cargo.id, true);
+        if (!action) {
             return interaction.editReply({ embeds: [erro('Este cargo não pode ser distribuído. Confira as permissões e a hierarquia.')] });
         }
 
@@ -21,7 +22,7 @@ module.exports = {
 
         const panel = await interaction.channel.send({ embeds: [embed], components: [botao] });
         try {
-            db.registerRolePanel(interaction.guildId, interaction.channelId, panel.id, cargo.id);
+            db.registerRolePanel(interaction.guildId, interaction.channelId, panel.id, cargo.id, action.approval);
         } catch (error) {
             await panel.delete().catch(() => {});
             throw error;
