@@ -56,7 +56,15 @@ module.exports = {
                 delete require.cache[require.resolve(file)];
                 const evt = require(file);
                 if (evt?.name && evt.execute) {
-                    evt.once ? client.once(evt.name, (...a) => evt.execute(...a, client)) : client.on(evt.name, (...a) => evt.execute(...a, client));
+                    const listener = async (...args) => {
+                        try {
+                            await evt.execute(...args, client);
+                        } catch {
+                            log.error(`Falha ao processar o evento ${evt.name}.`);
+                        }
+                    };
+                    if (evt.once) client.once(evt.name, listener);
+                    else client.on(evt.name, listener);
                     count++;
                 }
             } catch (e) {

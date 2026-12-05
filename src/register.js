@@ -1,0 +1,34 @@
+const { REST, Routes } = require('discord.js');
+const config = require('./core/config');
+const { loadCommands } = require('./core/loader');
+
+async function register() {
+    const args = process.argv.slice(2);
+    const [guildFlag, guildId, appFlag, applicationId] = args;
+    if (args.length !== 4 || guildFlag !== '--guild' || appFlag !== '--app'
+        || !/^\d{17,20}$/.test(guildId) || !/^\d{17,20}$/.test(applicationId)
+        || guildId !== config.guildId || applicationId !== process.env.DISCORD_APPLICATION_ID
+        || !config.token || config.token === 'cole_seu_token_aqui') {
+        throw new Error('Informe --guild e --app com os mesmos IDs autorizados no .env.');
+    }
+    const client = {};
+    loadCommands(client);
+    const commands = [...client.commands.values()].map(command => command.data.toJSON());
+    if (!commands.length) throw new Error('Nenhum comando carregado.');
+    const rest = new REST({ version: '10' }).setToken(config.token);
+    const application = await rest.get(Routes.oauth2CurrentApplication());
+    if (application.id !== applicationId) throw new Error('O token pertence a outra aplicação.');
+    const route = Routes.applicationGuildCommands(applicationId, guildId);
+    const existing = await rest.get(route);
+    for (const command of commands) {
+        const current = existing.find(item => item.name === command.name && item.type === (command.type ?? 1));
+        if (current) await rest.patch(Routes.applicationGuildCommand(applicationId, guildId, current.id), { body: command });
+        else await rest.post(route, { body: command });
+    }
+    console.info(`${commands.length} comandos disponíveis no servidor informado.`);
+}
+
+register().catch(() => {
+    console.error('Falha no registro. Confira token, aplicação, servidor e acesso do bot.');
+    process.exitCode = 1;
+});
