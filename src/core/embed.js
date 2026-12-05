@@ -1,14 +1,25 @@
 const { EmbedBuilder } = require('discord.js');
 const config = require('./config');
 
-const CORES = { ok: '#57F287', erro: '#ED4245', aviso: '#FEE75C', info: config.embedColor };
+const CORES = { ok: '#5EEAD4', erro: '#ED4245', aviso: '#FEE75C', info: config.embedColor };
 
 function base({ titulo, descricao, tipo = 'info', autor, campos, imagem, thumbnail, rodape, comData = true } = {}) {
-    const e = new EmbedBuilder().setColor(CORES[tipo] || CORES.info).setFooter({ text: rodape || 'SionixBot 🌀' });
-    if (titulo) e.setTitle(`${config.emoji} ${titulo}`);
-    if (descricao) e.setDescription(descricao);
-    if (autor) e.setAuthor(autor);
-    if (campos) e.addFields(campos);
+    const footer = (rodape || 'SionixBot 🌀').slice(0, 512);
+    const title = titulo ? `${config.emoji} ${titulo}`.slice(0, 256) : '';
+    const description = descricao ? String(descricao).slice(0, 3500) : '';
+    const author = autor?.name ? { ...autor, name: autor.name.slice(0, 256) } : null;
+    const e = new EmbedBuilder().setColor(CORES[tipo] || CORES.info).setFooter({ text: footer });
+    if (title) e.setTitle(title);
+    if (description) e.setDescription(description);
+    if (author) e.setAuthor(author);
+    let remaining = 6000 - footer.length - title.length - description.length - (author?.name.length ?? 0);
+    for (const field of (campos || []).slice(0, 25)) {
+        const name = (String(field.name || '').trim() || '—').slice(0, Math.min(remaining - 1, 256));
+        if (remaining <= 1) break;
+        const value = (String(field.value || '').trim() || '—').slice(0, Math.min(remaining - name.length, 1024));
+        e.addFields({ name, value, inline: field.inline });
+        remaining -= name.length + value.length;
+    }
     if (imagem) e.setImage(imagem);
     if (thumbnail) e.setThumbnail(thumbnail);
     if (comData) e.setTimestamp();
@@ -16,6 +27,7 @@ function base({ titulo, descricao, tipo = 'info', autor, campos, imagem, thumbna
 }
 
 async function safeReply(ctx, payload) {
+    payload = { ...payload, allowedMentions: { parse: [], repliedUser: false } };
     if (ctx.interaction) {
         if (ctx.interaction.deferred || ctx.interaction.replied) {
             return ctx.interaction.editReply(payload).catch(() => {});

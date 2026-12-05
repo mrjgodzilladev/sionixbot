@@ -16,13 +16,14 @@ module.exports = {
     async execute({ interaction, isSlash }) {
         if (!isSlash || !check(interaction.user.id, 'sugestao', 10000)) return;
 
-        if (!config.sugestoes.channelId) return interaction.reply({ embeds: [erro('O canal de sugestões não está configurado no servidor.')], flags: 64 });
+        const settings = config.forGuild(interaction.guildId).sugestoes;
+        if (!settings.channelId) return interaction.reply({ embeds: [erro('O canal de sugestões não está configurado no servidor.')], flags: 64 });
 
         const texto = interaction.options.getString('texto');
-        const anonimo = interaction.options.getBoolean('anonimo') || config.sugestoes.anonymousDefault;
+        const anonimo = interaction.options.getBoolean('anonimo') ?? settings.anonymousDefault;
 
-        const canal = await interaction.guild.channels.fetch(config.sugestoes.channelId).catch(() => null);
-        if (!canal) return interaction.reply({ embeds: [erro('Não achei o canal de sugestões.')], flags: 64 });
+        const canal = await interaction.guild.channels.fetch(settings.channelId).catch(() => null);
+        if (!canal?.isTextBased() || canal.guildId !== interaction.guildId) return interaction.reply({ embeds: [erro('Não achei o canal de sugestões.')], flags: 64 });
 
         const embed = base({
             titulo: '💡 Nova Sugestão',
@@ -38,7 +39,7 @@ module.exports = {
 
         const msg = await canal.send({ embeds: [embed], components: [botoes] });
 
-        if (config.sugestoes.createThread) {
+        if (settings.createThread) {
             await msg.startThread({ name: 'Discussão da Sugestão' }).catch(() => {});
         }
 

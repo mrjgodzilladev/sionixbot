@@ -1,12 +1,12 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { sucesso, erro, safeReply } = require('../../core/embed');
-const { precisaPermissao, precisaBotPermissao, podePunir, resolverMembro } = require('../../core/permissions');
+const { revalidarAcao, precisaPermissao, precisaBotPermissao, podePunir, resolverMembro } = require('../../core/permissions');
 const { confirmar } = require('../../core/confirm');
 const { logModeracao } = require('../../core/logs');
 const { check } = require('../../core/cooldown');
 const config = require('../../core/config');
 const db = require('../../core/database');
-const scheduler = require('../../core/scheduler');
+const { randomUUID } = require('node:crypto');
 
 module.exports = {
     categoria: 'Moderação', exemplo: '!tempban @fulano 7d spam',
@@ -19,13 +19,14 @@ module.exports = {
 
         if (!precisaPermissao(ctx, 'BanMembers') || !precisaBotPermissao(ctx, 'BanMembers')) return;
 
-        const alvo = isSlash ? await resolverMembro(ctx, interaction.options.getUser('membro').id) : await resolverMembro(ctx, args[0]);
+        let alvo = isSlash ? await resolverMembro(ctx, interaction.options.getUser('membro').id) : await resolverMembro(ctx, args[0]);
         let dias = isSlash ? interaction.options.getInteger('dias') : parseInt(args[1]);
         const motivo = isSlash ? (interaction.options.getString('motivo') || 'Não informado') : (args.slice(2).join(' ') || 'Não informado');
 
-        if (!dias) dias = config.tempban.defaultDays;
-        if (dias > config.tempban.maxDays) {
-            const embed = erro(`Máximo de dias é ${config.tempban.maxDays}.`);
+        const limits = config.forGuild((interaction || message).guildId).tempban;
+        if (dias == null || Number.isNaN(dias)) dias = limits.defaultDays;
+        if (!Number.isSafeInteger(dias) || dias < 1 || dias > limits.maxDays) {
+            const embed = erro(`Máximo de dias é ${limits.maxDays}.`);
             return safeReply(ctx, { embeds: [embed] });
         }
 
@@ -33,18 +34,24 @@ module.exports = {
 
         if (!(await confirmar(ctx, `Tempban **${alvo.user.tag}** por **${dias} dias**?\n**Motivo:** ${motivo}`))) return;
 
+        const action = await revalidarAcao(ctx, 'BanMembers', alvo.id);
+        if (!action?.target) return;
+        alvo = action.target;
+
         try {
             const unbanAt = Date.now() + dias * 86400000;
-            await alvo.send({ embeds: [erro(`Você foi **banido** de **${alvo.guild.name}** por **${dias} dias**.\nMotivo: ${motivo}`)] }).catch(() => {});
-            await alvo.ban({ reason: `Tempban: ${motivo}` });
-
-            const result = db.addTempban(alvo.guild.id, alvo.id, isSlash ? interaction.user.id : message.author.id, motivo, unbanAt);
-            scheduler.agendarTempban(client, { id: result.lastInsertRowid, guild_id: alvo.guild.id, user_id: alvo.id, unban_at: unbanAt });
+            const id = randomUUID();
+            const banReason = `SionixBot tempban ${id}: ${motivo.slice(0, 350)}`;
+            if (!db.enqueueJob(id, alvo.guild.id, 'tempban', { userId: alvo.id, banReason }, unbanAt)) {
+                return safeReply(ctx, { embeds: [erro('O limite de agendamentos foi atingido.')] });
+            }
+            await alvo.ban({ reason: banReason });
+            await alvo.send({ embeds: [erro(`Seu acesso foi suspenso por ${dias} dia(s).`)] }).catch(() => {});
 
             const embed = sucesso(`**${alvo.user.tag}** foi banido por **${dias} dias**.\n**Motivo:** ${motivo}`);
             await safeReply(ctx, { embeds: [embed] });
             db.registrarAcao(alvo.guild.id, isSlash ? interaction.user.id : message.author.id, alvo.id, 'tempban', motivo);
-            await logModeracao(client, { acao: 'Tempban', moderador: isSlash ? interaction.user : message.author, alvo: alvo.user, motivo, extra: `${dias} dias` });
+            await logModeracao(client, { guildId: (interaction || message).guildId, acao: 'Tempban', moderador: isSlash ? interaction.user : message.author, alvo: alvo.user, motivo, extra: `${dias} dias` });
         } catch (err) {
             const embed = erro(`Erro no tempban: \`${err.message}\``);
             await safeReply(ctx, { embeds: [embed] });

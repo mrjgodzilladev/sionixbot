@@ -1,64 +1,78 @@
 const { SlashCommandBuilder, PermissionFlagsBits, ChannelType } = require('discord.js');
-const fs = require('fs');
-const { base, sucesso } = require('../../core/embed');
-const { check } = require('../../core/cooldown');
+const { base, sucesso, erro } = require('../../core/embed');
+const { revalidarAcao } = require('../../core/permissions');
 const config = require('../../core/config');
+
+const textChannel = option => option.setName('canal').setDescription('Canal')
+    .addChannelTypes(ChannelType.GuildText).setRequired(true);
 
 module.exports = {
     categoria: 'Config',
-    exemplo: '/config setlogs #canal',
-    data: new SlashCommandBuilder()
-        .setName('config')
-        .setDescription('Configura o bot')
+    exemplo: '/config ver',
+    data: new SlashCommandBuilder().setName('config').setDescription('Configura este servidor')
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
         .addSubcommand(sub => sub.setName('ver').setDescription('Mostra a configuração atual'))
-        .addSubcommand(sub => sub.setName('setlogs').setDescription('Define o canal de logs').addChannelOption(o => o.setName('canal').setDescription('Canal').addChannelTypes(ChannelType.GuildText).setRequired(true)))
-        .addSubcommand(sub => sub.setName('setprefix').setDescription('Muda o prefixo').addStringOption(o => o.setName('prefixo').setDescription('Novo prefixo').setRequired(true).setMinLength(1).setMaxLength(3)))
-        .addSubcommand(sub => sub.setName('setticket').setDescription('Configura o cargo de suporte e a categoria dos tickets')
-            .addRoleOption(o => o.setName('cargo_suporte').setDescription('Cargo que vai atender os tickets').setRequired(true))
-            .addChannelOption(o => o.setName('categoria').setDescription('Categoria onde os tickets serão criados').addChannelTypes(ChannelType.GuildCategory).setRequired(false))
-            .addChannelOption(o => o.setName('canal_transcript').setDescription('Canal onde os históricos serão salvos').addChannelTypes(ChannelType.GuildText).setRequired(false))
-        ),
+        .addSubcommand(sub => sub.setName('setlogs').setDescription('Define o canal de logs').addChannelOption(textChannel))
+        .addSubcommand(sub => sub.setName('setwelcome').setDescription('Define o canal de boas-vindas').addChannelOption(textChannel))
+        .addSubcommand(sub => sub.setName('setsugestoes').setDescription('Define o canal de sugestões').addChannelOption(textChannel))
+        .addSubcommand(sub => sub.setName('setprefix').setDescription('Define o prefixo')
+            .addStringOption(o => o.setName('prefixo').setDescription('De 1 a 3 caracteres').setRequired(true).setMinLength(1).setMaxLength(3)))
+        .addSubcommand(sub => sub.setName('setticket').setDescription('Define a equipe de suporte')
+            .addRoleOption(o => o.setName('cargo_suporte').setDescription('Equipe de suporte').setRequired(true))
+            .addChannelOption(o => o.setName('categoria').setDescription('Categoria dos tickets').addChannelTypes(ChannelType.GuildCategory))),
 
-    async execute({ interaction, isSlash }) {
-        if (!isSlash || !check(interaction.user.id, 'config', 2000)) return;
+    async execute({ interaction }) {
+        if (!interaction?.guildId) return;
+        await interaction.deferReply({ flags: 64 });
+        if (!await revalidarAcao({ interaction }, 'ManageGuild', undefined, null)) return;
+        const guild = interaction.guild;
         const sub = interaction.options.getSubcommand();
-        const cfg = JSON.parse(fs.readFileSync(config.CONFIG_PATH, 'utf8'));
-
         if (sub === 'ver') {
-            const embed = base({ titulo: 'Configurações Atuais', campos: [
-                    { name: 'Prefixo', value: `\`${cfg.prefix}\``, inline: true },
-                    { name: 'Cor', value: `\`${cfg.embedColor}\``, inline: true },
-                    { name: 'Logs', value: cfg.logs?.enabled ? `<#${cfg.logs.channelId}>` : 'Desativado', inline: false },
-                    { name: 'Ticket Suporte', value: cfg.tickets?.supportRoleId ? `<@&${cfg.tickets.supportRoleId}>` : 'Não configurado', inline: true }
-                ]});
-            return interaction.reply({ embeds: [embed], flags: 64 });
+            const cfg = config.forGuild(guild.id);
+            const channel = id => id ? `<#${id}>` : 'Indisponível';
+            return interaction.editReply({ embeds: [base({
+                titulo: 'Configurações deste servidor',
+                campos: [
+                    { name: 'Prefixo', value: `\`${cfg.prefix}\`` },
+                    { name: 'Logs', value: channel(cfg.logs.channelId) },
+                    { name: 'Boas-vindas', value: channel(cfg.welcome.channelId) },
+                    { name: 'Sugestões', value: channel(cfg.sugestoes.channelId) },
+                    { name: 'Suporte', value: cfg.tickets.supportRoleId ? `<@&${cfg.tickets.supportRoleId}>` : 'Pendente' },
+                ],
+            })] });
         }
 
-        if (sub === 'setlogs') {
-            cfg.logs = { enabled: true, channelId: interaction.options.getChannel('canal').id };
-            fs.writeFileSync(config.CONFIG_PATH, JSON.stringify(cfg, null, 2));
-            return interaction.reply({ embeds: [sucesso('Canal de logs configurado! Reinicie o bot.')] });
+        const sections = { setlogs: 'logs', setwelcome: 'welcome', setsugestoes: 'sugestoes' };
+        const section = sections[sub];
+        if (section) {
+            const id = interaction.options.getChannel('canal').id;
+            const [channel, bot] = await Promise.all([guild.channels.fetch(id, { force: true }), guild.members.fetchMe({ force: true })]);
+            if (channel?.guildId !== guild.id || !bot.permissionsIn(channel).has([
+                PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks,
+            ])) return interaction.editReply({ embeds: [erro('Escolha um canal deste servidor onde eu possa enviar embeds.')] });
+            if (!await revalidarAcao({ interaction }, 'ManageGuild', undefined, null)) return;
+            config.updateGuild(guild.id, cfg => {
+                cfg[section].channelId = channel.id;
+                if (section !== 'sugestoes') cfg[section].enabled = true;
+            });
+        } else if (sub === 'setprefix') {
+            const prefix = interaction.options.getString('prefixo');
+            if (!/^\S{1,3}$/u.test(prefix)) return interaction.editReply({ embeds: [erro('Escolha um prefixo sem espaços.')] });
+            config.updateGuild(guild.id, cfg => { cfg.prefix = prefix; });
+        } else if (sub === 'setticket') {
+            const role = await guild.roles.fetch(interaction.options.getRole('cargo_suporte').id, { force: true });
+            const category = interaction.options.getChannel('categoria');
+            if (!role || role.id === guild.id || role.managed || (category && category.guildId !== guild.id)) {
+                return interaction.editReply({ embeds: [erro('Selecione o cargo de suporte e a categoria deste servidor.')] });
+            }
+            if (!await revalidarAcao({ interaction }, 'ManageGuild', undefined, null)) return;
+            config.updateGuild(guild.id, cfg => {
+                cfg.tickets.supportRoleId = role.id;
+                cfg.tickets.categoryId = category?.id || '';
+            });
+        } else {
+            return;
         }
-
-        if (sub === 'setprefix') {
-            cfg.prefix = interaction.options.getString('prefixo');
-            fs.writeFileSync(config.CONFIG_PATH, JSON.stringify(cfg, null, 2));
-            return interaction.reply({ embeds: [sucesso(`Prefixo alterado para \`${cfg.prefix}\`! Reinicie o bot.`)] });
-        }
-
-        if (sub === 'setticket') {
-            const cargo = interaction.options.getRole('cargo_suporte');
-            const categoria = interaction.options.getChannel('categoria');
-            const transcript = interaction.options.getChannel('canal_transcript');
-
-            cfg.tickets = cfg.tickets || {};
-            cfg.tickets.supportRoleId = cargo.id;
-            if (categoria) cfg.tickets.categoryId = categoria.id;
-            if (transcript) cfg.tickets.transcriptChannelId = transcript.id;
-
-            fs.writeFileSync(config.CONFIG_PATH, JSON.stringify(cfg, null, 2));
-            return interaction.reply({ embeds: [sucesso('Configuração de tickets atualizada! Reinicie o bot para aplicar.')] });
-        }
+        return interaction.editReply({ embeds: [sucesso('Configuração salva.')] });
     },
 };
