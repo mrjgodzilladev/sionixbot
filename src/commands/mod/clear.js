@@ -1,6 +1,6 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { sucesso, erro, aviso, safeReply } = require('../../core/embed');
-const { precisaPermissao, precisaBotPermissao } = require('../../core/permissions');
+const { revalidarAcao, precisaPermissao, precisaBotPermissao } = require('../../core/permissions');
 const { confirmar } = require('../../core/confirm');
 const { logModeracao } = require('../../core/logs');
 const { check } = require('../../core/cooldown');
@@ -25,15 +25,18 @@ module.exports = {
 
         if (!(await confirmar(ctx, `Apagar **${qtd}** mensagens desse canal? Não tem como desfazer!`))) return;
 
+        const action = await revalidarAcao(ctx, 'ManageMessages');
+        if (!action) return;
+
         try {
-            const canal = isSlash ? interaction.channel : message.channel;
+            const canal = action.channel;
             const apagadas = await canal.bulkDelete(isSlash ? qtd : qtd + 1, true);
 
             const embed = sucesso(`Pronto! Apaguei **${apagadas.size}** mensagens e deixei o chat limpinho. 🧹`);
             await safeReply(ctx, { embeds: [embed] });
 
             db.registrarAcao(canal.guild.id, isSlash ? interaction.user.id : message.author.id, canal.id, 'clear', `Apagou ${apagadas.size} msgs`);
-            await logModeracao(client, { acao: 'Clear', moderador: isSlash ? interaction.user : message.author, alvo: { tag: 'canal', id: canal.id }, motivo: `Apagou ${apagadas.size} mensagens` });
+            await logModeracao(client, { guildId: (interaction || message).guildId, acao: 'Clear', moderador: isSlash ? interaction.user : message.author, alvo: { tag: 'canal', id: canal.id }, motivo: `Apagou ${apagadas.size} mensagens` });
         } catch (err) {
             const embed = erro(`Não consegui apagar. Detalhe: \`${err.message}\``);
             await safeReply(ctx, { embeds: [embed] });

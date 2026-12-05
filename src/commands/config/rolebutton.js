@@ -1,28 +1,32 @@
 const { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits } = require('discord.js');
+const db = require('../../core/database');
+const { resolveRoleAction } = require('../../core/role-panel');
 const { base, erro } = require('../../core/embed');
 
 module.exports = {
     categoria: 'Config', exemplo: '/rolebutton',
-    data: new SlashCommandBuilder().setName('rolebutton').setDescription('Cria um botão para dar/remover cargo').setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles).addRoleOption(o => o.setName('cargo').setDescription('Cargo').setRequired(true)).addStringOption(o => o.setName('texto').setDescription('Texto do botão').setRequired(true)),
+    data: new SlashCommandBuilder().setName('rolebutton').setDescription('Cria um botão para dar/remover cargo').setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles).addRoleOption(o => o.setName('cargo').setDescription('Cargo').setRequired(true)).addStringOption(o => o.setName('texto').setDescription('Texto do botão').setMaxLength(80).setRequired(true)),
     async execute({ interaction, isSlash }) {
-        if (!isSlash) return;
+        if (!isSlash || !interaction.guildId) return;
+        await interaction.deferReply({ flags: 64 });
         const cargo = interaction.options.getRole('cargo');
         const texto = interaction.options.getString('texto');
 
-        // Verifica cargo perigoso
-        if (cargo.managed || cargo.permissions.has(PermissionFlagsBits.Administrator) || cargo.permissions.has(PermissionFlagsBits.ManageGuild) || cargo.permissions.has(PermissionFlagsBits.ManageRoles) || cargo.permissions.has(PermissionFlagsBits.BanMembers)) {
-            return interaction.reply({ embeds: [erro('Por segurança, não posso criar um botão para cargos com permissões administrativas ou gerenciados.')], flags: 64 });
-        }
-
-        // Verifica hierarquia (o cargo do bot precisa ser maior)
-        if (cargo.position >= interaction.guild.members.me.roles.highest.position) {
-            return interaction.reply({ embeds: [erro('Eu não posso dar esse cargo porque ele está acima de mim na hierarquia. Suba meu cargo!')], flags: 64 });
+        const action = cargo && await resolveRoleAction(interaction, cargo.id, true);
+        if (!action) {
+            return interaction.editReply({ embeds: [erro('Este cargo não pode ser distribuído. Confira as permissões e a hierarquia.')] });
         }
 
         const embed = base({ titulo: 'Pegue seu cargo', descricao: `Clique abaixo para pegar o cargo **${cargo.name}**.` });
         const botao = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`role:${cargo.id}`).setLabel(texto).setStyle(ButtonStyle.Primary));
 
-        await interaction.channel.send({ embeds: [embed], components: [botao] });
-        await interaction.reply({ content: '✅ Painel criado!', flags: 64 });
+        const panel = await interaction.channel.send({ embeds: [embed], components: [botao] });
+        try {
+            db.registerRolePanel(interaction.guildId, interaction.channelId, panel.id, cargo.id, action.approval);
+        } catch (error) {
+            await panel.delete().catch(() => {});
+            throw error;
+        }
+        await interaction.editReply({ content: '✅ Painel criado!' });
     },
 };

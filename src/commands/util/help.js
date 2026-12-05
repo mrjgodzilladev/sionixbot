@@ -29,7 +29,7 @@ module.exports = {
             cats.get(cat).push(c.data.name);
         }
 
-        const embed = base({ titulo: 'Central de Ajuda', descricao: `Olá! Eu sou o SionixBot 🌀\nTenho **${client.commands.size}** comandos.\nPrefixo: \`${config.prefix}\``, campos: [...cats.entries()].map(([cat, cmds]) => ({ name: `📂 ${cat}`, value: cmds.map(c => `\`${c}\``).join(' • ') })) });
+        const embed = base({ titulo: 'Central de Ajuda', descricao: `Olá! Eu sou o SionixBot 🌀\nTenho **${client.commands.size}** comandos.\nPrefixo: \`${config.forGuild(interaction?.guildId || message?.guildId).prefix}\``, campos: [...cats.entries()].map(([cat, cmds]) => ({ name: `📂 ${cat}`, value: cmds.map(c => `\`${c}\``).join(' • ') })) });
         let comps = [];
         if (isSlash) {
             comps = [new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('help:selecionar').setPlaceholder('Ver detalhes...').addOptions([...client.commands.values()].slice(0, 25).map(c => ({ label: c.data.name, description: (c.data.description || '').slice(0, 100), value: c.data.name }))))];

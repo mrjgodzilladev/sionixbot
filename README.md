@@ -1,12 +1,12 @@
  <div align="center">
 
-# 🌀 SionixBot
+# 🌀 SionixBot — Community Management Core
 
 **O bot de Discord open-source para quem nunca programou na vida.**
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-2.1.0-blue.svg)](#)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-3.0.0-blue.svg)](#)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green.svg)](./LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-v20%2B-brightgreen.svg)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-v26-brightgreen.svg)](https://nodejs.org/)
 
 </div>
 
@@ -24,67 +24,28 @@ Quero que você consiga baixar o projeto, configurar seu bot e colocar ele para 
 
 ## ✨ O que ele faz?
 
-- **🛡️ Moderação:** ban, kick, softban, tempban com desbanimento automático, timeout, avisos com punições automáticas, limpeza de mensagens, bloqueio de canais e recriação de canais.
-- **🎫 Tickets:** sistema de atendimento com menu de seleção e transcrições em `.txt`.
-- **🎉 Diversão:** sorteios persistentes, enquetes, sugestões com votação, AFK, lembretes e recuperação de mensagens recentes.
-- **🔒 Segurança:** proteção contra raids, spam, conteúdo indesejado e uso indevido de cargos perigosos.
-- **⚙️ Configuração:** comando `/setup` para configurar o bot e `/status` para consultar seu estado.
-
-A ideia é reunir várias ferramentas úteis em um único bot, sem deixar o projeto desnecessariamente pesado ou complicado.
+- Moderação com ban, kick, timeout, tempban, avisos e histórico.
+- Atendimento privado com tickets e painel de cargos por botão.
+- Sorteios, sugestões, enquetes, lembretes por DM, AFK e boas-vindas.
+- Configuração por servidor com `/setup` e diagnóstico pelo `/config ver`.
 
 ## 🚀 Bora rodar?
 
-Calma, não precisa ser programador para começar! 😅
+1. Instale o Node.js 26.13.1 e npm 12.2.3. Confira com `node -v` e `npm -v`.
+2. Extraia o ZIP desta versão e abra um terminal na pasta. Execute `npm ci --ignore-scripts`.
+3. Crie uma aplicação no Discord Developer Portal. Em **Bot**, obtenha o token. Em **OAuth2**, autorize a aplicação no seu servidor com os escopos `bot` e `applications.commands` e as permissões dos módulos escolhidos.
+4. Copie `.env.example` para `.env`. Preencha `DISCORD_TOKEN`, `DISCORD_APPLICATION_ID` e `GUILD_ID`. Guarde o token só no arquivo privado.
+5. Registre os comandos com `npm run commands:register -- --guild ID_DO_SERVIDOR --app ID_DA_APLICACAO`. Use os mesmos IDs do `.env`.
+6. Rode `npm start`. No Discord, abra `/setup` e configure os módulos que seu servidor vai usar.
 
-### 1. Instale o Node.js
+Para uma instalação contínua, mantenha uma única instância do processo com volume persistente em `data/`. Use `Ctrl+C` ou SIGTERM para desligar antes de atualizar. Consulte as permissões mínimas e a rotina de recuperação nos guias abaixo.
 
-Baixe e instale o [Node.js](https://nodejs.org/), versão 20 ou superior.
-
-### 2. Baixe o SionixBot
-
-Abra o terminal e execute:
-
-```bash
-git clone https://github.com/mrjgodzilladev/sionixbot.git
-cd sionixbot
-npm install
-```
-
-### 3. Configure seu bot
-
-Copie o arquivo `.env.example` para `.env` e preencha as variáveis necessárias, incluindo o token do bot.
-
-Depois, configure o `config.json`, caso ele faça parte da versão utilizada, ou use o `/setup` se o comando estiver disponível.
-
-Você também precisará criar sua aplicação no [Discord Developer Portal](https://discord.com/developers/applications).
-
-**Importante:** nunca compartilhe seu token nem envie o arquivo `.env` para o GitHub.
-
-### 4. Ligue o bot
-
-No terminal, execute:
-
-```bash
-npm start
-```
-
-Pronto! Se tudo estiver configurado corretamente, seu bot deverá ficar online. 🌀
-
-> 💡 **Precisa de uma mãozinha?**
->
-> Dá uma olhada no [`LEIA-ME.txt`](./LEIA-ME.txt). A ideia é explicar o processo passo a passo, desde a criação do bot no Discord até a configuração e a hospedagem. Assim, você não precisa descobrir tudo sozinho.
-
-## 🛠️ Como ele funciona?
-
-Estas são as tecnologias utilizadas pelo projeto:
-
-- **Node.js:** executa o código JavaScript.
-- **discord.js v14:** permite conectar o bot ao Discord.
-- **SQLite:** armazena os dados localmente.
-- **better-sqlite3:** permite utilizar o SQLite no Node.js.
-- **Arquitetura modular:** organiza comandos, eventos e funcionalidades em arquivos separados.
-
-O objetivo é manter o projeto organizado e fácil de entender, sem exigir um servidor de banco de dados separado.
+- [Permissões e intents](./docs/permissoes.md)
+- [Configuração e comandos CachyOS](./docs/configuracao.md)
+- [Migração de 2.1.0 e recuperação](./docs/migracao.md)
+- [Arquitetura](./docs/arquitetura.md)
+- [Validação local](./docs/validacao.md)
+- [Discord Developer Portal](https://discord.com/developers/applications)
 
 ## 🤝 Quer ajudar?
 
@@ -111,3 +72,9 @@ Feito com 💙 e muito café por **MrJGodzilla**.
 *Um projeto feito para aprender, compartilhar e facilitar a vida de quem quer ter seu próprio bot.*
 
 </div>
+
+## Community Operations Studio V2
+
+Execute `npm ci --ignore-scripts` e `npm run demo` para explorar o Studio com registros fictícios em `http://127.0.0.1:3840`. O bot continua com `npm start`, com o Studio desativado por padrão. Para usar o painel com o bot, consulte a [dashboard](docs/dashboard.md) e o [OAuth](docs/autenticacao.md).
+
+A V2 local inclui revisão manual de tempbans e exige recriar painéis de cargos legados para aprovar seus acessos. Confira [migração](docs/migracao.md), [matriz de módulos](docs/dashboard.md) e [estado da entrega](docs/IMPLEMENTATION-STATUS.md).

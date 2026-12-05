@@ -1,3 +1,5 @@
+ATUALIZAÇÃO V1 — Este manual descreve a versão legada 2.1.0. Para a versão 3.0.0, comece pelo README.md e por docs/configuracao.md.
+
 ============================================================
   SIONIXBOT — O GUIA DO ZERO AO BOT (SEM COMPLICAÇÃO)
 ============================================================
@@ -152,3 +154,9 @@ Ufa! Chegamos ao fim. Se você chegou até aqui e o seu bot tá rodando, meus pa
 Se precisar de ajuda, abre uma "Issue" lá no GitHub. A gente se ajuda.
 
 Abração e bom jogo!
+
+Community Operations Studio V2
+- Demonstração fictícia: npm ci --ignore-scripts e npm run demo.
+- Acesse http://127.0.0.1:3840 no navegador.
+- Bot sem dashboard: configure o .env e execute npm start.
+- Dashboard real: siga docs/autenticacao.md e docs/dashboard.md.

@@ -1,6 +1,6 @@
+const { revalidarAcao } = require('../../core/permissions');
 const { SlashCommandBuilder } = require('discord.js');
-const { sucesso, erro } = require('../../core/embed');
-const { precisaPermissao, precisaBotPermissao } = require('../../core/permissions');
+const { sucesso, erro, safeReply } = require('../../core/embed');
 const { check } = require('../../core/cooldown');
 const log = require('../../core/logger');
 
@@ -11,23 +11,25 @@ module.exports = {
     async execute({ client, interaction, message, args, isSlash }) {
         const ctx = { client, interaction, message };
         if (!check(isSlash ? interaction.user.id : message.author.id, 'slowmode', 3000)) return;
-        if (!precisaPermissao(ctx, 'ManageChannels') || !precisaBotPermissao(ctx, 'ManageChannels')) return;
+        if (isSlash) await interaction.deferReply({ flags: 64 });
+        const action = await revalidarAcao(ctx, 'ManageChannels');
+        if (!action) return;
 
         const seg = isSlash ? interaction.options.getInteger('segundos') : parseInt(args[0]);
-        if (seg === undefined || seg < 0) {
+        if (!Number.isSafeInteger(seg) || seg < 0 || seg > 21600) {
             const embed = erro('Manda um número válido.');
-            return isSlash ? interaction.reply({ embeds: [embed], flags: 64 }) : message.reply({ embeds: [embed] });
+            return safeReply(ctx, { embeds: [embed] });
         }
 
         try {
-            const canal = isSlash ? interaction.channel : message.channel;
+            const canal = action.channel;
             await canal.setRateLimitPerUser(seg);
 
             const embed = sucesso(seg === 0 ? 'Slowmode desativado.' : `Slowmode definido para **${seg} segundos**.`);
-            isSlash ? await interaction.reply({ embeds: [embed] }) : await message.reply({ embeds: [embed] });
+            await safeReply(ctx, { embeds: [embed] });
         } catch (err) {
             const embed = erro(`Erro: \`${err.message}\``);
-            isSlash ? interaction.reply({ embeds: [embed], flags: 64 }) : message.reply({ embeds: [embed] });
+            safeReply(ctx, { embeds: [embed] });
         }
     },
 };

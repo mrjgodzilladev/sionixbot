@@ -1,6 +1,6 @@
+const { revalidarAcao } = require('../../core/permissions');
 const { SlashCommandBuilder } = require('discord.js');
-const { sucesso, erro } = require('../../core/embed');
-const { precisaPermissao, precisaBotPermissao } = require('../../core/permissions');
+const { sucesso, erro, safeReply } = require('../../core/embed');
 const { check } = require('../../core/cooldown');
 
 module.exports = {
@@ -10,18 +10,20 @@ module.exports = {
     async execute({ client, interaction, message, isSlash }) {
         const ctx = { client, interaction, message };
         if (!check(isSlash ? interaction.user.id : message.author.id, 'lock', 3000)) return;
-        if (!precisaPermissao(ctx, 'ManageChannels') || !precisaBotPermissao(ctx, 'ManageChannels')) return;
+        if (isSlash) await interaction.deferReply({ flags: 64 });
+        const action = await revalidarAcao(ctx, 'ManageChannels', undefined, 'ManageRoles');
+        if (!action) return;
 
         const destrancar = isSlash ? interaction.options.getBoolean('desativar') : false;
-        const canal = isSlash ? interaction.channel : message.channel;
+        const canal = action.channel;
 
         try {
             await canal.permissionOverwrites.edit(canal.guild.id, { SendMessages: destrancar ? null : false });
             const embed = sucesso(destrancar ? 'Canal destrancado! 🔓' : 'Canal trancado! 🔒');
-            isSlash ? await interaction.reply({ embeds: [embed] }) : await message.reply({ embeds: [embed] });
+            await safeReply(ctx, { embeds: [embed] });
         } catch (err) {
             const embed = erro(`Erro: \`${err.message}\``);
-            isSlash ? interaction.reply({ embeds: [embed], flags: 64 }) : message.reply({ embeds: [embed] });
+            safeReply(ctx, { embeds: [embed] });
         }
     },
 };

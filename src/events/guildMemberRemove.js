@@ -4,7 +4,7 @@ const config = require('../core/config');
 module.exports = {
     name: 'guildMemberRemove',
     async execute(member) {
-        const cfg = JSON.parse(require('fs').readFileSync(config.CONFIG_PATH, 'utf8'));
+        const cfg = config.forGuild(member.guild.id);
         if (!cfg.goodbye?.enabled || !cfg.goodbye.channelId) return;
 
         const canal = member.guild.channels.cache.get(cfg.goodbye.channelId);
