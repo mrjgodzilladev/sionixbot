@@ -182,3 +182,48 @@ SEC-HIST-01R permanece **OPEN** (G-15 condicionado). Contagem:
 **15 aprovados, 2 condicionados (G-15, G-18), 3 pendentes
 (G-12, G-13, G-14)** — G-14 se resolve no ato do merge (LICENSE na default).
 Merge do PR #2 autorizado sob estas condições; nenhuma release/tag nesta etapa.
+
+
+---
+
+## GOV-SIONIX-020 — decisão do mantenedor para Beta público / Preview
+
+**Decisão explícita registrada:** Issue #4 e `GOV-SIONIX-020-DECISION.md`.
+O mantenedor aprovou a alternativa B em 2026-12-13: aceitar o risco
+residual SEC-HIST-01R exclusivamente para um **Beta público / Preview
+3.0.0**. Esta decisão não autoriza Stable e não declara purge concluído.
+
+### Escopo
+- G-12: integração real integral adiada; INT-01 continua PARTIAL e deve
+  aparecer assim nas notas.
+- G-13: Studio adiado, desabilitado e fora do escopo funcional suportado
+  da 3.0.0 até OAuth próprio e validação real.
+- G-15: aceite formal registrado somente para Preview; purge permanece
+  OPEN como ação residual e pré-requisito para Stable.
+- G-20: ampliado pela decisão específica do mantenedor para Beta público /
+  Preview; não altera os critérios de Stable.
+
+### Requisitos de Preview — estado após a decisão
+| Critério | Estado | Evidência / ação necessária |
+| --- | --- | --- |
+| P0-1 — pacote de usuário com `dist/` e boot sem devDependencies | ⚠️ **A revalidar no asset final** | O relatório GOV-019 informa 171 payloads e instalação limpa/Doctor PASS, mas a evidência disponível nesta revisão não comprova o comando exato `npm ci --omit=dev` + `node dist/index.js` chegando à checagem de token em Linux e Alpine no mesmo asset que será anexado. |
+| P0-2 — Node.js suportado | ✅ **Evidência de matriz disponível** | Pisos 22.18.0, 24.0.0 e 26.13.1 documentados em `NODE_COMPATIBILITY_REPORT.md`; CI do merge commit 8b7d49a SUCCESS nos três legs. Reconfirmar CI no SHA final da release. |
+| P0-3 — persistência em volume | ✅ **Evidência de ensaio disponível** | `DATA_DIRECTORY_REPORT.md` registra recriação de container com volume nomeado e preservação do banco. Confirmar que o asset final inclui as instruções correspondentes. |
+| G-14 — MIT na branch padrão | ✅ | `LICENSE` presente em `main`. |
+| G-18 — asset + checksums + SBOM publicados | ❌ **OPEN** | Não há GitHub Release nem assets publicados. Os runs 49169400503 e 49170271200 não possuem artifacts anexados. Regenerar asset, SHA256SUMS e SBOM a partir de árvore limpa, auditar e publicar juntos. |
+| CI do SHA final | ⚠️ **A executar no SHA final** | CI do merge base 8b7d49a SUCCESS; a decisão e esta reconciliação documental geram commits posteriores. |
+| Segredos/dados reais no asset | ⚠️ **Revalidar no asset final** | Fazer varredura do pacote exato antes da publicação. |
+
+### Decisão operacional
+
+**Preview público: ainda BLOCKED.** A alternativa B remove o bloqueio
+de governança que exigia purge para o canal Beta/Preview, mas não dispensa
+P0-1, P0-2, P0-3, G-14, G-18, auditoria dos assets nem CI do SHA final.
+
+Não criar tag ou Release até que os itens ⚠️ e ❌ acima tenham evidência
+conclusiva. Stable continua bloqueado por integração real (P0-4/G-12),
+Studio real quando aplicável, P0-7/G-16 e purge SEC-HIST-01R, conforme
+os critérios de Stable.
+
+**Não realizado:** purge, contato com GitHub Support, login Discord,
+exclusão de dados, tag ou publicação.
