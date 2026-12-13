@@ -3,6 +3,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { random, sameSecret } = require('./oauth');
 const { summary, setup, saveSetup, list, operations, security } = require('./community');
+const { isStopping, trackOperation } = require('../core/lifecycle');
 
 const cookieName = 'sionix_session';
 const assets = {
@@ -59,7 +60,7 @@ function createStudio({ origin, store, access, oauth, demo, operatorId, now = Da
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('Referrer-Policy', 'no-referrer');
         if (secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
-        void route(req, res).catch(() => {
+        void trackOperation(route(req, res)).catch(() => {
             if (!res.headersSent) send(res, 503, { error: 'Serviço temporariamente indisponível.' });
             else res.destroy();
         });
@@ -71,6 +72,7 @@ function createStudio({ origin, store, access, oauth, demo, operatorId, now = Da
         if (url.origin !== origin || (req.headers.origin && req.headers.origin !== origin)) return send(res, 403);
         const write = ['POST', 'PUT'].includes(req.method);
         if (req.method !== 'GET' && !write) return send(res, 405);
+        if (write && isStopping()) return send(res, 503, { error: 'O bot está encerrando e não aceita novas operações agora. Tente novamente em instantes.' });
         const path = url.pathname;
         const file = files.get(path);
         if (!write && file) return res.writeHead(200, { 'Content-Type': file[1] + '; charset=utf-8' }).end(file[0]);
@@ -155,7 +157,7 @@ function createStudio({ origin, store, access, oauth, demo, operatorId, now = Da
         }
         if (req.method === 'POST' && view === 'close-ticket' && body?.confirmed === true
             && Number.isSafeInteger(body.id) && body.id > 0) {
-            if (!guild.permissions.tickets) return send(res, 403);
+            if (!guild.permissions.tickets && !guild.permissions.admin) return send(res, 403);
             const closed = await access.closeTicket(guildId, body.id, session.user.id);
             return send(res, closed ? 204 : 404);
         }

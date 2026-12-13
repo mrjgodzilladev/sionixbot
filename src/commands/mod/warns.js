@@ -9,7 +9,8 @@ module.exports = {
     data: new SlashCommandBuilder().setName('warns').setDescription('Consulta avisos de um membro')
         .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
         .addUserOption(option => option.setName('membro').setDescription('Usuário consultado').setRequired(true)),
-    async execute({ interaction }) {
+    async execute({ interaction, message, isSlash }) {
+        if (!isSlash) return message.reply('Use `/warns` (comando de barra) — ele mostra avisos só para quem tem permissão.');
         if (!interaction?.guildId) return;
         await interaction.deferReply({ flags: 64 });
         const ctx = { interaction };

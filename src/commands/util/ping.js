@@ -1,13 +1,13 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { base } = require('../../core/embed');
-const { check } = require('../../core/cooldown');
+const { aguardar } = require('../../core/cooldown');
 
 module.exports = {
     categoria: 'Util',
     exemplo: '!ping ou /ping',
     data: new SlashCommandBuilder().setName('ping').setDescription('Mostra a latência do bot'),
     async execute({ client, interaction, message, isSlash }) {
-        if (!check(isSlash ? interaction.user.id : message.author.id, 'ping', 2000)) return;
+        if (!await aguardar({ interaction, message }, 'ping', 2000)) return;
         const start = Date.now();
         const ws = Math.round(client.ws.ping);
 

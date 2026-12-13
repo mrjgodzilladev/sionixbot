@@ -40,8 +40,17 @@ Quero que você consiga baixar o projeto, configurar seu bot e colocar ele para 
 
 Para uma instalação contínua, mantenha uma única instância do processo com volume persistente em `data/`. Use `Ctrl+C` ou SIGTERM para desligar antes de atualizar. Consulte as permissões mínimas e a rotina de recuperação nos guias abaixo.
 
+> **Estado da versão:** o `3.0.0` é uma **candidata em desenvolvimento ativo** — ainda não há release publicada dela. A última versão histórica estável é a `2.1.0` (legada; o `LEIA-ME.txt` é o guia histórico daquela versão, com correções pontuais de segurança — para instalar/configurar a 3.0.0, siga este README).
+
+## 🧭 Por onde começar
+
+- **Primeira vez instalando:** siga os passos acima e termine com `/setup` no Discord. Sem pressa: o bot funciona só com o essencial.
+- **Administrando uma comunidade:** `/config ver` mostra o estado atual; `/status` mostra a saúde (só para você); guias em [Permissões](./docs/permissoes.md) e [Configuração](./docs/configuracao.md).
+- **Desenvolvendo:** [Arquitetura](./docs/arquitetura.md), [Validação local](./docs/validacao.md) e os scripts `npm test`, `npm run benchmark`, `scripts/coverage-report.js`.
+- **Contribuindo:** [CONTRIBUTING.md](./CONTRIBUTING.md) — testes sempre com dados fictícios.
+
 - [Permissões e intents](./docs/permissoes.md)
-- [Configuração e comandos CachyOS](./docs/configuracao.md)
+- [Configuração](./docs/configuracao.md)
 - [Migração de 2.1.0 e recuperação](./docs/migracao.md)
 - [Arquitetura](./docs/arquitetura.md)
 - [Validação local](./docs/validacao.md)

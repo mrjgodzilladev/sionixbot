@@ -40,6 +40,7 @@ function discordAccess(client, appId, store) {
                         && (guild.ownerId === userId || member.roles.highest.comparePositionTo(role) > 0))
                         .map(role => ({ id: role.id, name: role.name })),
                     permissions: { moderation: member.permissions.has(P.BanMembers),
+                        admin: member.permissions.has(P.ManageGuild),
                         tickets: member.permissions.has(P.ManageChannels), roles: member.permissions.has(P.ManageRoles) },
                 };
             } catch {

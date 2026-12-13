@@ -2,7 +2,7 @@ const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder } = require('disc
 const { erro, safeReply } = require('../../core/embed');
 const { confirmar } = require('../../core/confirm');
 const { revalidarAcao } = require('../../core/permissions');
-const { check } = require('../../core/cooldown');
+const { aguardar } = require('../../core/cooldown');
 const config = require('../../core/config');
 
 module.exports = {
@@ -20,10 +20,10 @@ module.exports = {
 
     async execute({ interaction, isSlash }) {
         if (!isSlash) return;
-        if (!check(interaction.user.id, 'embed', 3000)) return;
+        const ctx = { interaction };
+        if (!await aguardar(ctx, 'embed', 3000)) return;
 
         await interaction.deferReply({ flags: 64 });
-        const ctx = { interaction };
         if (!await revalidarAcao(ctx, 'ManageMessages', undefined, 'EmbedLinks')) return;
 
         const titulo = interaction.options.getString('titulo');

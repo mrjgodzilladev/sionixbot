@@ -2,11 +2,14 @@ const { matchesRolePanel } = require('../core/authorization');
 const { resolveRoleAction } = require('../core/role-panel');
 const log = require('../core/logger');
 const { erro, base, safeReply } = require('../core/embed');
+const config = require('../core/config');
 const db = require('../core/database');
+const { isStopping, trackOperation } = require('../core/lifecycle');
 
-module.exports = {
-    name: 'interactionCreate',
-    async execute(interaction, client) {
+async function executar(interaction, client) {
+        if (isStopping()) {
+            return interaction.reply({ embeds: [erro('O bot está encerrando e não aceita novas operações agora. Tente novamente em instantes.')], flags: 64 }).catch(() => {});
+        }
         if (!interaction.guildId) return;
 
         // 1. Slash Commands
@@ -56,6 +59,9 @@ module.exports = {
 
                 // Giveaway
                 if (id === 'giveaway:participar') {
+                    if (config.forGuild(interaction.guildId).modules?.giveaway === false) {
+                        return interaction.reply({ content: 'O módulo de sorteios está desativado neste servidor.', flags: 64 });
+                    }
                     const gw = db.getGiveawayByMessage(interaction.guildId, interaction.channelId, interaction.message.id);
                     if (!gw || gw.ended || gw.ends_at <= Date.now()) return interaction.reply({ content: 'Sorteio encerrado.', flags: 64 });
                     if (db.hasEntry(gw.id, interaction.user.id)) return interaction.reply({ content: '⚠️ Você já está participando!', flags: 64 });
@@ -129,5 +135,9 @@ module.exports = {
                 await safeReply({ interaction }, { content: '❌ Erro ao processar.' });
             }
         }
-    },
+}
+
+module.exports = {
+    name: 'interactionCreate',
+    execute: (interaction, client) => trackOperation(executar(interaction, client)),
 };

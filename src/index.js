@@ -10,6 +10,12 @@ async function main() {
     }
     config.importLegacy();
     const db = require('./core/database');
+    try {
+        const { replayed, remaining } = require('./core/moderation-audit').replayOutbox(db);
+        if (replayed || remaining) log.info(`Reconciliação de auditoria: ${replayed} registro(s) aplicados, ${remaining} pendente(s).`);
+    } catch (error) {
+        log.error('Falha na reconciliação inicial de auditoria:', error.message);
+    }
     const scheduler = require('./core/scheduler');
     const intents = [GatewayIntentBits.Guilds];
     if (process.env.ENABLE_PREFIX === '1') {
@@ -38,6 +44,7 @@ async function main() {
         },
         stopJobs: () => scheduler.parar(),
         closeStore: () => db.raw.close(),
+        drainTimeoutMs: 10_000,
     });
     let stopping = false;
     async function exit(code) {
@@ -51,21 +58,21 @@ async function main() {
         deadline.unref();
         try {
             await stop();
-        } catch {
+        } catch (error) {
             process.exitCode = 1;
-            log.error('Falha no encerramento.');
+            log.error('Falha no encerramento:', error);
         } finally {
             clearTimeout(deadline);
         }
     }
     process.once('SIGINT', () => { void exit(0); });
     process.once('SIGTERM', () => { void exit(0); });
-    process.on('uncaughtException', () => {
-        log.error('Erro fatal no processo.');
+    process.on('uncaughtException', (error) => {
+        log.error('Erro fatal no processo:', error);
         void exit(1);
     });
-    process.on('unhandledRejection', () => {
-        log.error('Rejeição sem tratamento.');
+    process.on('unhandledRejection', (error) => {
+        log.error('Rejeição sem tratamento:', error);
         void exit(1);
     });
     try {
@@ -86,6 +93,6 @@ async function main() {
 }
 
 main().catch(error => {
-    log.error('Falha de inicialização:', error.message);
+    log.error('Falha de inicialização:', error);
     process.exitCode = 1;
 });

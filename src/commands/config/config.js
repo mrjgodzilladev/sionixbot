@@ -19,7 +19,15 @@ module.exports = {
             .addStringOption(o => o.setName('prefixo').setDescription('De 1 a 3 caracteres').setRequired(true).setMinLength(1).setMaxLength(3)))
         .addSubcommand(sub => sub.setName('setticket').setDescription('Define a equipe de suporte')
             .addRoleOption(o => o.setName('cargo_suporte').setDescription('Equipe de suporte').setRequired(true))
-            .addChannelOption(o => o.setName('categoria').setDescription('Categoria dos tickets').addChannelTypes(ChannelType.GuildCategory))),
+            .addChannelOption(o => o.setName('categoria').setDescription('Categoria dos tickets').addChannelTypes(ChannelType.GuildCategory)))
+        .addSubcommand(sub => sub.setName('setmodulo').setDescription('Ativa ou desativa um módulo do bot')
+            .addStringOption(o => o.setName('modulo').setDescription('Qual módulo')
+                .addChoices(
+                    { name: 'Atendimento (tickets)', value: 'tickets' },
+                    { name: 'Sorteios', value: 'giveaway' },
+                    { name: 'Moderação de mensagens (AutoMod)', value: 'automod' },
+                ).setRequired(true))
+            .addBooleanOption(o => o.setName('ativo').setDescription('Ativar?').setRequired(true))),
 
     async execute({ interaction }) {
         if (!interaction?.guildId) return;
@@ -38,6 +46,8 @@ module.exports = {
                     { name: 'Boas-vindas', value: channel(cfg.welcome.channelId) },
                     { name: 'Sugestões', value: channel(cfg.sugestoes.channelId) },
                     { name: 'Suporte', value: cfg.tickets.supportRoleId ? `<@&${cfg.tickets.supportRoleId}>` : 'Pendente' },
+                    { name: 'Categoria dos tickets', value: cfg.tickets.categoryId ? `<#${cfg.tickets.categoryId}>` : 'Não definida (tickets na raiz do servidor)' },
+                    { name: 'Módulos', value: `Atendimento: ${cfg.modules?.tickets === false ? 'desativado' : 'ativo'} · Sorteios: ${cfg.modules?.giveaway === false ? 'desativado' : 'ativo'} · Moderação de mensagens: ${cfg.modules?.automod === false ? 'desativado' : 'ativo'}` },
                 ],
             })] });
         }
@@ -59,6 +69,16 @@ module.exports = {
             const prefix = interaction.options.getString('prefixo');
             if (!/^\S{1,3}$/u.test(prefix)) return interaction.editReply({ embeds: [erro('Escolha um prefixo sem espaços.')] });
             config.updateGuild(guild.id, cfg => { cfg.prefix = prefix; });
+        } else if (sub === 'setmodulo') {
+            const modulo = interaction.options.getString('modulo');
+            const ativo = interaction.options.getBoolean('ativo');
+            if (!['tickets', 'giveaway', 'automod'].includes(modulo)) {
+                return interaction.editReply({ embeds: [erro('Módulo inválido.')] });
+            }
+            if (!await revalidarAcao({ interaction }, 'ManageGuild', undefined, null)) return;
+            config.updateGuild(guild.id, cfg => {
+                cfg.modules = { ...(cfg.modules || {}), [modulo]: ativo };
+            });
         } else if (sub === 'setticket') {
             const role = await guild.roles.fetch(interaction.options.getRole('cargo_suporte').id, { force: true });
             const category = interaction.options.getChannel('categoria');

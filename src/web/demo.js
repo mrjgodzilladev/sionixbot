@@ -21,7 +21,7 @@ async function main() {
             DELETE FROM polls; DELETE FROM suggestions; DELETE FROM giveaways; COMMIT;`);
         store.putSettings(id, validateSettings({}));
         store.createTicket(id, '100000000000000010', user.id, 'Suporte');
-        store.createTicket(id, '100000000000000011', user.id, 'Parceria');
+        store.createTicket(id, '100000000000000011', '100000000000000013', 'Parceria');
         store.registrarAcao(id, user.id, '100000000000000099', 'warn', 'Revisão simulada das regras do fórum');
         store.enqueueJob('demo-reminder', id, 'reminder', {}, Date.now() + 3600_000);
         store.createSuggestion(id, guild.channels[0].id, '100000000000000012', user.id, 'Clube de leitura', false);

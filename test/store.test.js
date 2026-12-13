@@ -7,7 +7,7 @@ const { Database } = require('node:sqlite');
 const { createStore, schemaVersion } = require('../dist/core/store');
 const { copyDatabase, restoreDatabase } = require('../dist/core/sqlite-backup');
 const { createJobRunner } = require('../dist/core/job-runner');
-const { createShutdown } = require('../dist/core/lifecycle');
+const { createShutdown, resetLifecycleForTests } = require('../dist/core/lifecycle');
 
 function fixture(t) {
     const dir = mkdtempSync(join(tmpdir(), 'sionixbot-test-'));
@@ -127,7 +127,9 @@ test('shutdown closes the store after draining jobs even if client teardown fail
     const first = stop();
     assert.equal(first, stop());
     await assert.rejects(first, /synthetic/);
-    assert.deepEqual(steps, ['client', 'jobs', 'store']);
+    // Fase 1 (Onda 4): drenar jobs antes de destruir o cliente; store por último.
+    assert.deepEqual(steps, ['jobs', 'client', 'store']);
+    resetLifecycleForTests();
 });
 
 test('per-guild queue limit keeps space available for another server', () => {

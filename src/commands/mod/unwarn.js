@@ -1,8 +1,8 @@
 const { revalidarAcao } = require('../../core/permissions');
 const { SlashCommandBuilder } = require('discord.js');
 const { sucesso, erro, safeReply } = require('../../core/embed');
-const { logModeracao } = require('../../core/logs');
-const { check } = require('../../core/cooldown');
+const { finalizeModeration, auditNote } = require('../../core/moderation-audit');
+const { aguardar } = require('../../core/cooldown');
 const db = require('../../core/database');
 
 module.exports = {
@@ -11,7 +11,7 @@ module.exports = {
     data: new SlashCommandBuilder().setName('unwarn').setDescription('Remove um aviso pelo ID').addIntegerOption(o => o.setName('id').setDescription('ID do aviso').setRequired(true)),
     async execute({ client, interaction, message, args, isSlash }) {
         const ctx = { client, interaction, message };
-        if (!check(isSlash ? interaction.user.id : message.author.id, 'unwarn', 2000)) return;
+        if (!await aguardar(ctx, 'unwarn', 2000)) return;
         if (isSlash) await interaction.deferReply({ flags: 64 });
         const action = await revalidarAcao(ctx, 'ModerateMembers', undefined, null);
         if (!action) return;
@@ -30,8 +30,9 @@ module.exports = {
             return safeReply(ctx, { embeds: [embed] });
         }
 
-        const embed = sucesso(`Aviso #${id} removido.`);
-        await safeReply(ctx, { embeds: [embed] });
-        await logModeracao(client, { guildId: (interaction || message).guildId, acao: 'Unwarn', moderador: isSlash ? interaction.user : message.author, alvo: { tag: 'removido', id: '-' }, motivo: `Removeu aviso #${id}` });
+        const moderator = isSlash ? interaction.user : message.author;
+        const audit = await finalizeModeration({ store: db, client, guildId: guild.id, moderatorId: moderator.id,
+            targetId: String(id), action: 'unwarn', reason: `Removeu aviso #${id}`, moderatorUser: moderator, targetUser: { tag: 'removido' } });
+        await safeReply(ctx, { embeds: [sucesso(`Aviso #${id} removido.${auditNote(audit)}`)] });
     },
 };

@@ -2,8 +2,8 @@ const { SlashCommandBuilder } = require('discord.js');
 const { sucesso, erro, safeReply } = require('../../core/embed');
 const { revalidarAcao, precisaPermissao, precisaBotPermissao, podePunir, resolverMembro } = require('../../core/permissions');
 const { confirmar } = require('../../core/confirm');
-const { logModeracao } = require('../../core/logs');
-const { check } = require('../../core/cooldown');
+const { finalizeModeration, auditNote } = require('../../core/moderation-audit');
+const { aguardar } = require('../../core/cooldown');
 const config = require('../../core/config');
 const db = require('../../core/database');
 const { randomUUID } = require('node:crypto');
@@ -13,7 +13,7 @@ module.exports = {
     data: new SlashCommandBuilder().setName('tempban').setDescription('Bane por tempo limitado').addUserOption(o => o.setName('membro').setDescription('Quem?').setRequired(true)).addIntegerOption(o => o.setName('dias').setDescription('Dias (padrão: 7)').setRequired(false)).addStringOption(o => o.setName('motivo').setDescription('Por quê?').setRequired(false)),
     async execute({ client, interaction, message, args, isSlash }) {
         const ctx = { client, interaction, message };
-        if (!check(isSlash ? interaction.user.id : message.author.id, 'tempban', 3000)) return;
+        if (!await aguardar(ctx, 'tempban', 3000)) return;
 
         if (isSlash) await interaction.deferReply({ flags: 64 });
 
@@ -38,23 +38,25 @@ module.exports = {
         if (!action?.target) return;
         alvo = action.target;
 
-        try {
-            const unbanAt = Date.now() + dias * 86400000;
-            const id = randomUUID();
-            const banReason = `SionixBot tempban ${id}: ${motivo.slice(0, 350)}`;
-            if (!db.enqueueJob(id, alvo.guild.id, 'tempban', { userId: alvo.id, banReason }, unbanAt)) {
-                return safeReply(ctx, { embeds: [erro('O limite de agendamentos foi atingido.')] });
-            }
-            await alvo.ban({ reason: banReason });
-            await alvo.send({ embeds: [erro(`Seu acesso foi suspenso. A moderação poderá revisar o banimento em ${dias} dia(s).`)] }).catch(() => {});
-
-            const embed = sucesso(`**${alvo.user.tag}** foi banido. Revisão manual prevista em **${dias} dias**.\n**Motivo:** ${motivo}`);
-            await safeReply(ctx, { embeds: [embed] });
-            db.registrarAcao(alvo.guild.id, isSlash ? interaction.user.id : message.author.id, alvo.id, 'tempban', motivo);
-            await logModeracao(client, { guildId: (interaction || message).guildId, acao: 'Tempban', moderador: isSlash ? interaction.user : message.author, alvo: alvo.user, motivo, extra: `${dias} dias` });
-        } catch (err) {
-            const embed = erro(`Erro no tempban: \`${err.message}\``);
-            await safeReply(ctx, { embeds: [embed] });
+        const moderator = isSlash ? interaction.user : message.author;
+        const unbanAt = Date.now() + dias * 86400000;
+        const id = randomUUID();
+        const banReason = `SionixBot tempban ${id}: ${motivo.slice(0, 350)}`;
+        if (!db.enqueueJob(id, alvo.guild.id, 'tempban', { userId: alvo.id, banReason }, unbanAt)) {
+            return safeReply(ctx, { embeds: [erro('O limite de agendamentos foi atingido.')] });
         }
+        try {
+            await alvo.ban({ reason: banReason });
+        } catch (err) {
+            // O ban não aconteceu: cancelar a revisão agendada para não deixar
+            // uma entrada zumbi na fila.
+            db.cancelJob(alvo.guild.id, id);
+            return safeReply(ctx, { embeds: [erro(`Erro no tempban: \`${err.message}\``)] });
+        }
+        await alvo.send({ embeds: [erro(`Seu acesso foi suspenso. A moderação poderá revisar o banimento em ${dias} dia(s).`)] }).catch(() => {});
+        const audit = await finalizeModeration({ store: db, client, guildId: alvo.guild.id, moderatorId: moderator.id,
+            targetId: alvo.id, action: 'tempban', reason: motivo, moderatorUser: moderator, targetUser: alvo.user, extra: `${dias} dias` });
+        const note = auditNote(audit);
+        await safeReply(ctx, { embeds: [sucesso(`**${alvo.user.tag}** foi banido. Revisão manual prevista em **${dias} dias**.\n**Motivo:** ${motivo}${note}`)] });
     },
 };

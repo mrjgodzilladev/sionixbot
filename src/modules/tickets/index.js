@@ -14,7 +14,11 @@ module.exports = {
             if (!interaction.isChatInputCommand() || !interaction.guildId) return;
             await interaction.deferReply({ flags: 64 });
             if (!await revalidarAcao({ interaction }, 'ManageChannels', undefined, 'EmbedLinks')) return;
-            const settings = config.forGuild(interaction.guildId).tickets;
+            const guildSettings = config.forGuild(interaction.guildId);
+            if (guildSettings.modules?.tickets === false) {
+                return interaction.editReply({ content: 'O módulo de tickets está desativado neste servidor.' });
+            }
+            const settings = guildSettings.tickets;
             if (!settings.supportRoleId || !settings.categories.length) {
                 return interaction.editReply({ content: 'Configure a equipe de suporte com /config setticket.' });
             }
@@ -30,9 +34,13 @@ module.exports = {
         const guild = interaction.guild; const user = interaction.user; const categoria = interaction.values[0];
 
         if (!guild || interaction.guildId !== guild.id) return;
-        const settings = config.forGuild(guild.id).tickets;
+        const guildSettings = config.forGuild(guild.id);
+        const settings = guildSettings.tickets;
         const key = `${guild.id}:${user.id}`;
         await interaction.deferReply({ flags: 64 });
+        if (guildSettings.modules?.tickets === false) {
+            return interaction.editReply({ content: 'O módulo de tickets está desativado neste servidor.' });
+        }
         if (!settings.supportRoleId || settings.supportRoleId === guild.id || !settings.categories.includes(categoria)) {
             return interaction.editReply({ content: 'Este tipo de ticket está indisponível.' });
         }
@@ -74,12 +82,33 @@ module.exports = {
                 db.createTicket(guild.id, canal.id, user.id, categoria);
             } catch (error) {
                 await canal.delete('Falha no registro do ticket').catch(() => {});
+                const existingAfterRace = db.findOpenTicket(guild.id, user.id);
+                if (existingAfterRace) {
+                    return await interaction.editReply({ content: `Você já tem um ticket aberto em <#${existingAfterRace.channel_id}>.` });
+                }
                 throw error;
             }
             const embedBoasVindas = base({ titulo: `🎫 Ticket: ${categoria}`, descricao: `Olá, ${user}! Sua solicitação foi aberta. A equipe de **${categoria}** já foi notificada.\n\n**Para fechar o ticket, clique no botão abaixo.**` });
             const botaoFechar = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket:fechar').setLabel('Fechar Ticket').setEmoji('🔒').setStyle(ButtonStyle.Danger));
 
-            await canal.send({ allowedMentions: { parse: [], users: [user.id], roles: [] }, content: `${user} <@&${settings.supportRoleId}>`, embeds: [embedBoasVindas], components: [botaoFechar] });
+            try {
+                await canal.send({ allowedMentions: { parse: [], users: [user.id], roles: [settings.supportRoleId] }, content: `${user} <@&${settings.supportRoleId}>`, embeds: [embedBoasVindas], components: [botaoFechar] });
+            } catch (sendError) {
+                // Compensação: sem a mensagem inicial o canal nasce sem botão de
+                // fechamento. Remover o canal e encerrar o registro; se nem o
+                // canal puder ser removido, manter o registro aberto (recuperável
+                // pela reconciliação de canal ausente) e avisar o usuário.
+                let removed = false;
+                try {
+                    await canal.delete('Falha no envio da mensagem inicial do ticket');
+                    removed = true;
+                } catch { /* mantém o registro aberto para reconciliação */ }
+                if (!removed) {
+                    return await interaction.editReply({ content: `⚠️ Ticket criado em ${canal}, mas a mensagem inicial falhou. Avise a equipe de suporte para concluir o atendimento neste canal.` });
+                }
+                try { db.closeTicket(guild.id, canal.id, user.id, 'Falha ao enviar a mensagem inicial; canal removido'); } catch { /* reconciliado na próxima abertura */ }
+                throw sendError;
+            }
             await interaction.editReply({ content: `✅ Ticket criado com sucesso em ${canal}!` });
         } catch (err) {
             await interaction.editReply({ content: '❌ Erro ao criar o ticket. Verifique minhas permissões.' });

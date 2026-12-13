@@ -2,8 +2,8 @@ const { SlashCommandBuilder } = require('discord.js');
 const { sucesso, erro, safeReply } = require('../../core/embed');
 const { revalidarAcao, precisaPermissao, precisaBotPermissao, podePunir, resolverMembro } = require('../../core/permissions');
 const { confirmar } = require('../../core/confirm');
-const { logModeracao } = require('../../core/logs');
-const { check } = require('../../core/cooldown');
+const { finalizeModeration, auditNote } = require('../../core/moderation-audit');
+const { aguardar } = require('../../core/cooldown');
 const db = require('../../core/database');
 
 module.exports = {
@@ -11,7 +11,7 @@ module.exports = {
     data: new SlashCommandBuilder().setName('kick').setDescription('Expulsa um membro').addUserOption(o => o.setName('membro').setDescription('Quem?').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Por quê?').setRequired(false)),
     async execute({ client, interaction, message, args, isSlash }) {
         const ctx = { client, interaction, message };
-        if (!check(isSlash ? interaction.user.id : message.author.id, 'kick', 3000)) return;
+        if (!await aguardar(ctx, 'kick', 3000)) return;
 
         if (isSlash) await interaction.deferReply({ flags: 64 });
 
@@ -27,18 +27,17 @@ module.exports = {
         if (!action?.target) return;
         alvo = action.target;
 
+        const moderator = isSlash ? interaction.user : message.author;
         try {
-            await alvo.kick(`${motivo} | Por: ${isSlash ? interaction.user.tag : message.author.tag}`);
-
-            await alvo.send({ embeds: [erro(`Você foi **expulso** de **${alvo.guild.name}**.\n**Motivo:** ${motivo}`)] }).catch(() => {});
-            const embed = sucesso(`**${alvo.user.tag}** foi expulso. Ele pode voltar se tiver convite, hein!\n**Motivo:** ${motivo}`);
-            await safeReply(ctx, { embeds: [embed] });
-
-            db.registrarAcao(alvo.guild.id, isSlash ? interaction.user.id : message.author.id, alvo.id, 'kick', motivo);
-            await logModeracao(client, { guildId: (interaction || message).guildId, acao: 'Kick', moderador: isSlash ? interaction.user : message.author, alvo: alvo.user, motivo });
+            await alvo.kick(`${motivo} | Por: ${moderator.tag}`);
         } catch (err) {
             const embed = erro(`Não consegui expulsar. Verifique meu cargo e minhas permissões.\nDetalhe: \`${err.message}\``);
-            await safeReply(ctx, { embeds: [embed] });
+            return safeReply(ctx, { embeds: [embed] });
         }
+        await alvo.send({ embeds: [erro(`Você foi **expulso** de **${alvo.guild.name}**.\n**Motivo:** ${motivo}`)] }).catch(() => {});
+        const audit = await finalizeModeration({ store: db, client, guildId: alvo.guild.id, moderatorId: moderator.id,
+            targetId: alvo.id, action: 'kick', reason: motivo, moderatorUser: moderator, targetUser: alvo.user });
+        const note = auditNote(audit);
+        await safeReply(ctx, { embeds: [sucesso(`**${alvo.user.tag}** foi expulso do servidor.\n**Motivo:** ${motivo}\nA pessoa pode voltar com um convite válido.${note}`)] });
     },
 };

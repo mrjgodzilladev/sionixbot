@@ -1,0 +1,38 @@
+# RELEASE_READINESS — SionixBot 3.0.0 (candidata)
+
+Governança GOV-SIONIX-006 · Atualizado ao encerramento da **Fase 4** (local, sem commit/push/merge/release).
+Auditoria final independente: ver `FINAL_AUDIT_REPORT.md`.
+
+## Critérios de votação final (prompt mestre §13/§15) × evidência atual
+
+| Critério | Estado | Evidência / pendência |
+| --- | --- | --- |
+| Auditoria geral concluída | ✅ | Fases 0–4 com auditorias independentes por fase (`FINAL_AUDIT_REPORT.md`) |
+| Achados críticos/altos tratados | ✅ | Nenhum ALTO/CRÍTICO remanescente confirmado na auditoria final |
+| Testes de regressão aprovados | ✅ (local) | 107/107 unitários/integração + 8/8 Playwright |
+| Instalação limpa validada | ✅ | Pacote extraído em diretório isolado: `npm ci` (0 vulns) + build + 107/107 + demo HTTP 200 |
+| Migrações comprovadas | ✅ | Matriz limpa/parcial/interrompida/legado/futura (migrações 5, 6 e 7) |
+| Backup e restauração comprovados | ✅ (local) | Identidade por era + integridade; truncado/symlink/foreign rejeitados em teste |
+| Distribuição local validada | ✅ | Tarball + manifesto SHA-256 reverificados (`DISTRIBUTION_REPORT.md`) |
+| Documentação atualizada | ✅ | Guias por persona, `MIGRATION_GUIDE.md`, `COMMAND_MATRIX.md`, designs/acessibilidade |
+| Desempenho mensurado | ✅ | `BENCHMARK_REPORT.md`: 5 repetições + soak; sem regressão conclusiva (delta/job trivial) |
+| Riscos residuais classificados | ✅ | `FINAL_AUDIT_REPORT.md` §riscos; SEC-HIST-01R e F1-RET-02 abaixo |
+
+## Critérios ADICIONAIS para aprovação de release (ainda não atendidos)
+
+| Critério | Estado | O que falta |
+| --- | --- | --- |
+| Resolução das pendências de privacidade | ❌ | **SEC-HIST-01R OPEN** — purge de objetos históricos pelo suporte do GitHub (mantenedor) ou aceitação formal do risco |
+| Política de retenção aprovada e tratada | ❌ | **F1-RET-02 OPEN** — proposta em `docs/retencao.md` aguarda aprovação (nenhuma exclusão automática existe) |
+| CI remota aprovada no commit candidato | ❌ | Exige commit+push autorizados (proposta em `DISTRIBUTION_REPORT.md`) |
+| Integração real com Discord validada | ❌ | Exige aplicação/guild de teste autorizadas (`DISCORD_INTEGRATION_PLAN.md` — PENDING) |
+| Autorização do mantenedor | ❌ | Não concedida nesta sessão (NO-GO explícito) |
+
+## Recomendação
+
+**PRONTO PARA VOTAÇÃO FINAL dos conselhos; NÃO RECOMENDADO para merge/release**
+enquanto os cinco critérios adicionais acima não forem atendidos.
+A candidata está **aprovada localmente com ressalvas de governança**, com
+107/107 testes, instalação limpa validada a partir do pacote e nenhum risco
+ALTO/CRÍTICO aberto. Esta recomendação não autoriza commit, push, merge ou
+release — apenas registra o estado para a deliberação final.

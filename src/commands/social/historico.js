@@ -8,7 +8,8 @@ module.exports = {
     data: new SlashCommandBuilder().setName('historico').setDescription('Mostra ações recentes de moderação')
         .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
         .addUserOption(option => option.setName('membro').setDescription('Usuário consultado').setRequired(true)),
-    async execute({ interaction }) {
+    async execute({ interaction, message, isSlash }) {
+        if (!isSlash) return message.reply('Use `/historico` (comando de barra) — ele mostra dados de moderação só para quem tem permissão.');
         if (!interaction?.guildId) return;
         await interaction.deferReply({ flags: 64 });
         const ctx = { interaction };

@@ -1,7 +1,7 @@
 const { revalidarAcao } = require('../../core/permissions');
 const { SlashCommandBuilder } = require('discord.js');
 const { sucesso, erro, safeReply } = require('../../core/embed');
-const { check } = require('../../core/cooldown');
+const { aguardar } = require('../../core/cooldown');
 const log = require('../../core/logger');
 
 module.exports = {
@@ -10,7 +10,7 @@ module.exports = {
     data: new SlashCommandBuilder().setName('slowmode').setDescription('Define o modo lento do canal').addIntegerOption(o => o.setName('segundos').setDescription('0 para desativar').setRequired(true).setMinValue(0).setMaxValue(21600)),
     async execute({ client, interaction, message, args, isSlash }) {
         const ctx = { client, interaction, message };
-        if (!check(isSlash ? interaction.user.id : message.author.id, 'slowmode', 3000)) return;
+        if (!await aguardar(ctx, 'slowmode', 3000)) return;
         if (isSlash) await interaction.deferReply({ flags: 64 });
         const action = await revalidarAcao(ctx, 'ManageChannels');
         if (!action) return;

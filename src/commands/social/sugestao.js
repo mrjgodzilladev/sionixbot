@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { base, erro } = require('../../core/embed');
-const { check } = require('../../core/cooldown');
+const { aguardar } = require('../../core/cooldown');
 const config = require('../../core/config');
 const db = require('../../core/database');
 
@@ -14,7 +14,7 @@ module.exports = {
         .addBooleanOption(o => o.setName('anonimo').setDescription('Deseja enviar anonimamente?').setRequired(false)),
 
     async execute({ interaction, isSlash }) {
-        if (!isSlash || !check(interaction.user.id, 'sugestao', 10000)) return;
+        if (!isSlash || !await aguardar({ interaction }, 'sugestao', 10000)) return;
 
         const settings = config.forGuild(interaction.guildId).sugestoes;
         if (!settings.channelId) return interaction.reply({ embeds: [erro('O canal de sugestões não está configurado no servidor.')], flags: 64 });

@@ -5,8 +5,9 @@ function summary(store, id) {
         (SELECT count(*) FROM tickets WHERE guild_id=? AND status='aberto') AS tickets,
         (SELECT count(*) FROM stats_mod WHERE guild_id=?) AS cases,
         (SELECT count(*) FROM jobs WHERE guild_id=? AND status IN ('pending','running')) AS pending,
-        (SELECT count(*) FROM jobs WHERE guild_id=? AND (status='failed' OR outcome='review_required')) AS alerts`)
-        .get(id, id, id, id);
+        (SELECT count(*) FROM jobs WHERE guild_id=? AND status='failed') AS alerts,
+        (SELECT count(*) FROM jobs WHERE guild_id=? AND outcome='review_required') AS reviews`)
+        .get(id, id, id, id, id);
     return { ...counts, modules: readSettings(store, id).settings.modules, collectedAt: Date.now() };
 }
 
@@ -25,6 +26,17 @@ function security(store, guild) {
     ]) {
         if (id && !options.some(option => option.id === id)) rows.push({ control, status: 'Referência indisponível' });
     }
+    // Diagnóstico SOMENTE LEITURA de órfãos (V4-F1-06): nunca apaga canais
+    // nem registros — apenas indica onde há divergência para revisão manual.
+    try {
+        const openTickets = typeof store.listOpenTickets === 'function' ? store.listOpenTickets(guild.id) : [];
+        const channelIds = new Set((data.options.channels || []).map(c => c.id));
+        const missingChannels = openTickets.filter(t => !channelIds.has(t.channel_id)).length;
+        const registered = new Set(store.raw.prepare('SELECT channel_id FROM tickets WHERE guild_id=?').all(guild.id).map(r => r.channel_id));
+        const orphanChannels = (data.options.channels || []).filter(c => /^ticket-\d+$/.test(c.name || '') && !registered.has(c.id)).length;
+        if (missingChannels) rows.push({ control: 'Tickets abertos sem canal localizado', status: `${missingChannels} (diagnóstico)` });
+        if (orphanChannels) rows.push({ control: 'Canais ticket-* sem registro', status: `${orphanChannels} (diagnóstico)` });
+    } catch { /* diagnóstico é opcional */ }
     return { rows };
 }
 
@@ -36,6 +48,16 @@ function operations(store, demo, operator) {
     const { user_version: version } = store.raw.prepare('PRAGMA user_version').get();
     const cpu = process.cpuUsage();
     const memory = process.memoryUsage();
+    let capacityRows = [];
+    try {
+        if (typeof store.getCapacity === 'function') {
+            const capacity = store.getCapacity();
+            capacityRows = [
+                { metric: 'SQLite, linhas totais', value: String(capacity.totalRows) },
+                ...capacity.tables.slice(0, 5).map(t => ({ metric: `SQLite, linhas em ${t.table}`, value: String(t.rows) })),
+            ];
+        }
+    } catch { /* diagnóstico de capacidade é opcional */ }
     return { rows: [
         { metric: 'Disponibilidade do processo', value: Math.floor(process.uptime()) + ' s' },
         { metric: 'Memória RSS', value: (memory.rss / 1048576).toFixed(1) + ' MiB' },
@@ -43,6 +65,7 @@ function operations(store, demo, operator) {
         { metric: 'CPU acumulada do processo', value: ((cpu.user + cpu.system) / 1e6).toFixed(2) + ' s' },
         { metric: 'SQLite, páginas lógicas', value: String(pages * pageSize) + ' bytes' },
         { metric: 'SQLite, versão de migração', value: String(version) },
+        ...capacityRows,
         { metric: 'Leituras locais de diagnóstico', value: (performance.now() - start).toFixed(3) + ' ms' },
     ] };
 }
@@ -92,7 +115,10 @@ const views = Object.freeze({
 function list(store, guild, view, page, filter) {
     if (!Object.hasOwn(views, view)) return undefined;
     const [permission, table, columns, order, filterColumn, condition = ''] = views[view];
-    if (permission && !guild.permissions[permission]) return null;
+    const allowed = permission === 'tickets'
+        ? guild.permissions.tickets || guild.permissions.admin
+        : guild.permissions[permission];
+    if (permission && !allowed) return null;
     const clause = filter && filterColumn ? ` AND ${filterColumn}=?` : '';
     const params = clause ? [guild.id, filter] : [guild.id];
     const rows = store.raw.prepare(`SELECT ${columns} FROM ${table} WHERE guild_id=?${condition}${clause}

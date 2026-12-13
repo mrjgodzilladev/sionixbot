@@ -1,6 +1,6 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { sucesso, erro } = require('../../core/embed');
-const { check } = require('../../core/cooldown');
+const { aguardar } = require('../../core/cooldown');
 const db = require('../../core/database');
 const { randomUUID } = require('node:crypto');
 
@@ -31,7 +31,7 @@ module.exports = {
         .addStringOption(o => o.setName('mensagem').setDescription('O que devo lembrar?').setRequired(true)),
 
     async execute({ client, interaction, message, args, isSlash }) {
-        if (!check(isSlash ? interaction.user.id : message.author.id, 'lembrete', 3000)) return;
+        if (!await aguardar({ interaction, message }, 'lembrete', 3000)) return;
 
         const tempoStr = isSlash ? interaction.options.getString('tempo') : args[0];
         const msg = isSlash ? interaction.options.getString('mensagem') : args.slice(1).join(' ');

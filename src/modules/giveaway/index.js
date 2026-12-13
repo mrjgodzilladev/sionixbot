@@ -1,6 +1,7 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { base, erro } = require('../../core/embed');
 const { revalidarAcao } = require('../../core/permissions');
+const config = require('../../core/config');
 const db = require('../../core/database');
 const { createHash, randomUUID } = require('node:crypto');
 
@@ -10,20 +11,46 @@ function tempoParaMs(t) {
 }
 
 async function encerrarSorteio(client, gw) {
-    const canal = await client.channels.fetch(gw.channel_id);
-    if (!canal?.isTextBased() || canal.guildId !== gw.guild_id) return 'stale';
-    const msg = await canal.messages.fetch(gw.message_id);
-    if (msg.author.id !== client.user.id) return 'stale';
+    // Idempotente: um sorteio já encerrado nunca é editado/anunciado de novo.
+    // Mensagem ou canal removidos recebem estado terminal (ended=1) em vez de
+    // permanecerem "ativos" para sempre; nenhum vencedor é inventado nesse caso.
+    // O encerramento de um sorteio existente prossegue mesmo com o módulo
+    // desativado depois da criação (recuperação, não abandono silencioso);
+    // o módulo desligado apenas impede criar/participar (ver comandoCriar e o
+    // botão de participação).
+    if (gw.ended) return 'stale';
+    const terminal = () => { db.endGiveaway(gw.id); return 'stale'; };
+    let canal;
+    try {
+        canal = await client.channels.fetch(gw.channel_id);
+    } catch (error) {
+        if (error.code === 10003) return terminal(); // canal desconhecido/removido
+        throw error;
+    }
+    if (!canal?.isTextBased() || canal.guildId !== gw.guild_id) return terminal();
+    let msg;
+    try {
+        msg = await canal.messages.fetch(gw.message_id);
+    } catch (error) {
+        if (error.code === 10008) return terminal(); // mensagem desconhecida/removida
+        throw error;
+    }
+    if (msg.author.id !== client.user.id) return terminal();
     const ranked = db.getEntries(gw.id).map(entry => ({
         id: entry.user_id,
         score: createHash('sha256').update(`${gw.message_id}:${entry.user_id}:${gw.draw_seed || gw.created_at || gw.ends_at}`).digest('hex'),
     }));
     ranked.sort((a, b) => a.score.localeCompare(b.score));
     const winners = ranked.slice(0, gw.winners).map(entry => `<@${entry.id}>`);
-    await msg.edit({
-        embeds: [base({ titulo: `Sorteio: ${gw.prize}`, descricao: winners.length ? `Vencedores: ${winners.join(', ')}` : 'Ninguém participou.' })],
-        components: [], allowedMentions: { parse: [] },
-    });
+    try {
+        await msg.edit({
+            embeds: [base({ titulo: `Sorteio: ${gw.prize}`, descricao: winners.length ? `Vencedores: ${winners.join(', ')}` : 'Ninguém participou.' })],
+            components: [], allowedMentions: { parse: [] },
+        });
+    } catch (error) {
+        if (error.code === 10008) return terminal();
+        throw error;
+    }
     db.endGiveaway(gw.id);
 }
 
@@ -36,6 +63,9 @@ module.exports = {
         async execute({ interaction }) {
             if (!interaction?.guildId) return;
             await interaction.deferReply({ flags: 64 });
+            if (config.forGuild(interaction.guildId).modules?.giveaway === false) {
+                return interaction.editReply({ content: 'O módulo de sorteios está desativado neste servidor.' });
+            }
             if (!await revalidarAcao({ interaction }, 'ManageEvents', undefined, 'EmbedLinks')) return;
 
             const premio = interaction.options.getString('premio');

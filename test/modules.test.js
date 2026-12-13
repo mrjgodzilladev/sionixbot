@@ -38,7 +38,7 @@ test('legacy modules load and tickets serialize requests using a fake Discord ad
             roles: { fetch: async () => ({ id: 'support' }) },
             members: {
                 fetchMe: async () => bot,
-                fetch: async ({ user }) => ({ id: user, roles: { cache: new Map() }, permissionsIn: () => permissions }),
+                fetch: async ({ user }) => ({ id: user, roles: { cache: new Map() }, permissions: { has: () => false }, permissionsIn: () => permissions }),
             },
             channels: {
                 create: async () => { created++; return channel; },
@@ -87,9 +87,14 @@ test('legacy modules load and tickets serialize requests using a fake Discord ad
             guild, channelId: webChannel.id, userId: 'owner', web: true };
         assert.equal(await closeTicket(web), false);
         manageGuild = true;
-        assert.equal(await closeTicket({ ...web, userId: 'visitor' }), false);
-        assert.equal(await closeTicket(web), true);
-        assert.equal(db.getTicketByChannel('guild', webChannel.id).close_reason, 'Fechado via Studio');
+        // Fase 1: política unificada — administrador (Gerenciar Servidor) também
+        // pode encerrar; antes o Studio mostrava a ação e o backend rejeitava.
+        assert.equal(await closeTicket({ ...web, userId: 'visitor' }), true);
+        const webChannel2 = { ...channel, id: 'web-ticket-2' };
+        db.createTicket('guild', webChannel2.id, 'owner', 'Suporte');
+        guild.channels.fetch = async () => webChannel2;
+        assert.equal(await closeTicket({ ...web, channelId: webChannel2.id }), true);
+        assert.equal(db.getTicketByChannel('guild', webChannel2.id).close_reason, 'Fechado via Studio');
     } finally {
         for (const name of Object.keys(modules)) delete require.cache[require.resolve(name)];
         db.raw.close();

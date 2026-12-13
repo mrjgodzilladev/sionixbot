@@ -66,8 +66,16 @@ function message(text = '') {
 
 function overview(content, guild, data) {
     const hero = node('div', null, 'hero');
+    const health = data.alerts > 0
+        ? ['Degradado — tarefas falhadas precisam de atenção', 'status-pill warn']
+        : data.reviews > 0
+            ? ['Atenção — revisões manuais pendentes', 'status-pill warn']
+            : data.gateway === 'simulado'
+                ? ['Demonstração — gateway simulado', 'status-pill']
+                : ['Saudável', 'status-pill ok'];
     hero.append(node('p', 'Community Command Center', 'eyebrow'), node('h1', guild.name),
-        node('p', `Gateway ${data.gateway} · Atualizado às ${date.format(data.collectedAt)}`));
+        node('p', `Gateway ${data.gateway} · Atualizado às ${date.format(data.collectedAt)}`),
+        node('p', health[0], health[1]));
     const metrics = node('div', null, 'grid');
     for (const [label, value, target] of [
         ['Tickets abertos', data.tickets, 'tickets'], ['Casos registrados', data.cases, 'moderation'],
@@ -81,7 +89,7 @@ function overview(content, guild, data) {
     panel.append(node('h2', 'Módulos'), link('Editar configuração', '#setup'));
     for (const [key, active] of Object.entries(data.modules)) {
         const row = node('div', null, 'module-row');
-        row.append(node('span', modules[key] ?? key), node('strong', active ? 'Ativo' : 'Desativado'));
+        row.append(node('span', modules[key] ?? key), node('strong', active ? 'Ativo' : 'Desativado', active ? '' : 'muted'));
         panel.append(row);
     }
     content.append(hero, metrics, panel);
@@ -97,47 +105,70 @@ function overview(content, guild, data) {
 
 function setup(content, data, path) {
     const form = node('form', null, 'panel');
-    const grid = node('div', null, 'form-grid');
-    function field(label, el) {
+    function group(legendText) {
+        const fieldset = node('fieldset', null, 'group');
+        fieldset.append(node('legend', legendText));
+        const grid = node('div', null, 'form-grid');
+        fieldset.append(grid);
+        form.append(fieldset);
+        return grid;
+    }
+    function field(label, el, parent) {
         const wrapper = node('label', label);
         wrapper.append(el);
-        grid.append(wrapper);
+        parent.append(wrapper);
         return el;
     }
-    function input(label, value, maxLength) {
+    function hint(parent, text) {
+        parent.append(node('p', text, 'hint'));
+    }
+    function input(label, value, maxLength, parent) {
         const el = node('input');
         el.value = value;
         el.maxLength = maxLength;
-        return field(label, el);
+        return field(label, el, parent);
     }
-    function select(label, options, value) {
+    function select(label, options, value, parent) {
         const el = node('select');
         el.add(new Option('Sem seleção', ''));
         for (const option of options) el.add(new Option(option.name, option.id));
         if (value && !options.some(option => option.id === value)) el.add(new Option('Referência indisponível', value));
         el.value = value;
-        return field(label, el);
+        return field(label, el, parent);
     }
-    const prefix = input('Prefixo dos comandos', data.prefix, 3);
-    const categories = field('Categorias de tickets, uma por linha', node('textarea'));
-    categories.value = data.categories.join('\n');
-    const category = select('Categoria Discord dos tickets', data.options.categories, data.categoryId);
-    const role = select('Cargo de suporte', data.options.roles, data.supportRoleId);
-    const channel = select('Canal de boas-vindas', data.options.channels, data.welcome.channelId);
-    const welcome = input('Mensagem de boas-vindas', data.welcome.message, 1000);
-    const flags = node('fieldset');
-    flags.append(node('legend', 'Recursos ativos'));
-    function toggle(label, enabled) {
+    function toggle(label, enabled, parent) {
         const input = node('input');
         input.type = 'checkbox';
         input.checked = enabled;
         const wrapper = node('label', null, 'check');
         wrapper.append(input, node('span', label));
-        flags.append(wrapper);
+        parent.append(wrapper);
         return input;
     }
-    const welcoming = toggle('Enviar boas-vindas no canal', data.welcome.enabled);
-    const switches = Object.entries(data.modules).map(([key, enabled]) => [key, toggle(modules[key] ?? key, enabled)]);
+    const serverGrid = group('Servidor');
+    const prefix = input('Prefixo dos comandos', data.prefix, 3, serverGrid);
+    hint(serverGrid, 'Prefixo usado pelos comandos de texto (1 a 3 caracteres, sem espaços). Comandos de barra não dependem dele.');
+
+    const ticketsGrid = group('Atendimento (tickets)');
+    const categories = field('Categorias de tickets, uma por linha', node('textarea'), ticketsGrid);
+    categories.value = data.categories.join('\n');
+    const category = select('Categoria Discord dos tickets', data.options.categories, data.categoryId, ticketsGrid);
+    const role = select('Cargo de suporte', data.options.roles, data.supportRoleId, ticketsGrid);
+    hint(ticketsGrid, 'Sem cargo de suporte e categorias, ninguém consegue abrir tickets.');
+
+    const giveawayGrid = group('Sorteios');
+    hint(giveawayGrid, 'Desativar impede criar/participar; sorteios já criados são concluídos normalmente.');
+    const automodGrid = group('Moderação de mensagens');
+    hint(automodGrid, 'Filtros de conteúdo das mensagens. Depende das intents de mensagens do bot no Discord.');
+
+    const welcomeGrid = group('Boas-vindas');
+    const welcoming = toggle('Enviar boas-vindas no canal', data.welcome.enabled, welcomeGrid);
+    const channel = select('Canal de boas-vindas', data.options.channels, data.welcome.channelId, welcomeGrid);
+    const welcome = input('Mensagem de boas-vindas', data.welcome.message, 1000, welcomeGrid);
+    hint(welcomeGrid, 'Boas-vindas para novos membros dependem da intent de membros do bot.');
+
+    const moduleParents = { tickets: ticketsGrid, giveaway: giveawayGrid, automod: automodGrid };
+    const switches = Object.entries(data.modules).map(([key, enabled]) => [key, toggle(modules[key] ?? key, enabled, moduleParents[key] || serverGrid)]);
     const preview = node('details');
     preview.append(node('summary', 'Prévia das alterações'));
     const values = node('pre');
@@ -164,7 +195,7 @@ function setup(content, data, path) {
     const save = node('button', 'Salvar configuração', 'primary');
     const actions = node('div', null, 'actions');
     actions.append(save);
-    form.append(grid, flags, preview, actions);
+    form.append(preview, actions);
     form.addEventListener('submit', async event => {
         event.preventDefault();
         save.disabled = true;

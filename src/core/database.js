@@ -1,10 +1,10 @@
 const path = require('node:path');
-const fs = require('node:fs');
 const log = require('./logger');
 const { createStore } = require('./store');
+const { ensureDataDir } = require('./data-dir');
 
 const dataDir = path.join(__dirname, '..', '..', 'data');
-fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+ensureDataDir(dataDir);
 try {
     module.exports = createStore(path.join(dataDir, 'sionix.db'));
 } catch (error) {

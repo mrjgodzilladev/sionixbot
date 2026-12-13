@@ -2,8 +2,8 @@ const { SlashCommandBuilder } = require('discord.js');
 const { sucesso, erro, safeReply } = require('../../core/embed');
 const { revalidarAcao, precisaPermissao, precisaBotPermissao, podePunir, resolverMembro } = require('../../core/permissions');
 const { confirmar } = require('../../core/confirm');
-const { logModeracao } = require('../../core/logs');
-const { check } = require('../../core/cooldown');
+const { finalizeModeration, auditNote } = require('../../core/moderation-audit');
+const { aguardar } = require('../../core/cooldown');
 const db = require('../../core/database');
 
 module.exports = {
@@ -11,7 +11,7 @@ module.exports = {
     data: new SlashCommandBuilder().setName('ban').setDescription('Bane um membro').addUserOption(o => o.setName('membro').setDescription('Quem?').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Por quê?').setRequired(false)),
     async execute({ client, interaction, message, args, isSlash }) {
         const ctx = { client, interaction, message };
-        if (!check(isSlash ? interaction.user.id : message.author.id, 'ban', 3000)) return;
+        if (!await aguardar(ctx, 'ban', 3000)) return;
 
         if (isSlash) await interaction.deferReply({ flags: 64 });
 
@@ -27,18 +27,19 @@ module.exports = {
         if (!action?.target) return;
         alvo = action.target;
 
+        const moderator = isSlash ? interaction.user : message.author;
         try {
-            await alvo.ban({ reason: `${motivo} | Por: ${isSlash ? interaction.user.tag : message.author.tag}` });
-
-            await alvo.send({ embeds: [erro(`Você foi **banido** de **${alvo.guild.name}**.\n**Motivo:** ${motivo}`)] }).catch(() => {});
-            const embed = sucesso(`**${alvo.user.tag}** foi banido com sucesso.\n**Motivo:** ${motivo}`);
-            await safeReply(ctx, { embeds: [embed] });
-
-            db.registrarAcao(alvo.guild.id, isSlash ? interaction.user.id : message.author.id, alvo.id, 'ban', motivo);
-            await logModeracao(client, { guildId: (interaction || message).guildId, acao: 'Ban', moderador: isSlash ? interaction.user : message.author, alvo: alvo.user, motivo });
+            await alvo.ban({ reason: `${motivo} | Por: ${moderator.tag}` });
         } catch (err) {
             const embed = erro(`Não consegui banir essa pessoa. O Discord deve estar me bloqueando. Detalhe: \`${err.message}\``);
-            await safeReply(ctx, { embeds: [embed] });
+            return safeReply(ctx, { embeds: [embed] });
         }
+        // A ação no Discord já aconteceu: falha da auditoria nunca vira
+        // "não consegui banir" para o moderador.
+        await alvo.send({ embeds: [erro(`Você foi **banido** de **${alvo.guild.name}**.\n**Motivo:** ${motivo}`)] }).catch(() => {});
+        const audit = await finalizeModeration({ store: db, client, guildId: alvo.guild.id, moderatorId: moderator.id,
+            targetId: alvo.id, action: 'ban', reason: motivo, moderatorUser: moderator, targetUser: alvo.user });
+        const note = auditNote(audit);
+        await safeReply(ctx, { embeds: [sucesso(`**${alvo.user.tag}** foi banido com sucesso.\n**Motivo:** ${motivo}${note}`)] });
     },
 };

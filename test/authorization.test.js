@@ -4,11 +4,12 @@ const { PermissionFlagsBits: P, PermissionsBitField } = require('discord.js');
 const { canCloseTicket, matchesRolePanel } = require('../dist/core/authorization');
 const { resolveRoleAction } = require('../dist/core/role-panel');
 
-test('only the owner or authorized support may close an open ticket in its guild', () => {
+test('only the owner, authorized support, or an administrator may close an open ticket in its guild', () => {
     const ticket = { guild_id: 'guild', channel_id: 'channel', user_id: 'owner', status: 'aberto' };
-    const actor = { guildId: 'guild', channelId: 'channel', userId: 'owner', botManagesChannel: true, managesChannels: false, supportMember: false };
+    const actor = { guildId: 'guild', channelId: 'channel', userId: 'owner', botManagesChannel: true, managesChannels: false, supportMember: false, administrator: false };
     assert.equal(canCloseTicket(ticket, actor), true);
     assert.equal(canCloseTicket(ticket, { ...actor, userId: 'visitor' }), false);
+    assert.equal(canCloseTicket(ticket, { ...actor, userId: 'admin', administrator: true }), true);
     assert.equal(canCloseTicket(ticket, { ...actor, userId: 'staff', supportMember: true, managesChannels: true }), true);
     assert.equal(canCloseTicket(ticket, { ...actor, userId: 'staff', supportMember: true }), false);
     assert.equal(canCloseTicket(ticket, { ...actor, guildId: 'other' }), false);

@@ -15,13 +15,18 @@ async function closeTicket({ store, getSettings, guild, channelId, userId, web =
             guild.channels.fetch(channelId, { force: true }),
         ]);
         if (actor.id !== userId || channel?.guildId !== guild.id || channel.id !== channelId
-            || channel.type !== ChannelType.GuildText || (web && !actor.permissions.has([P.ManageGuild, P.ManageChannels]))) return false;
+            || channel.type !== ChannelType.GuildText || (web && !actor.permissions.has(P.ManageGuild))) return false;
         const supportRole = getSettings().supportRoleId;
         const ticket = store.getTicketByChannel(guild.id, channelId);
+        const managesChannels = actor.permissionsIn(channel).has(P.ManageChannels);
         if (!canCloseTicket(ticket, {
             guildId: guild.id, channelId, userId,
-            managesChannels: actor.permissionsIn(channel).has(P.ManageChannels),
+            managesChannels,
             supportMember: !!supportRole && supportRole !== guild.id && actor.roles.cache.has(supportRole),
+            // Fase 2 (V4-F1-04): Gerenciar Servidor sozinho não é acesso
+            // irrestrito — administrador também precisa de Gerenciar Canais
+            // efetivo neste canal (menor privilégio).
+            administrator: actor.permissions.has(P.ManageGuild) && managesChannels,
             botManagesChannel: bot.permissionsIn(channel).has(P.ManageChannels),
         })) return false;
         await channel.delete('Fechado por solicitação autorizada');

@@ -1,13 +1,13 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { base } = require('../../core/embed');
-const { check } = require('../../core/cooldown');
+const { aguardar } = require('../../core/cooldown');
 
 module.exports = {
     categoria: 'Util',
     exemplo: '!avatar @fulano',
     data: new SlashCommandBuilder().setName('avatar').setDescription('Mostra a foto de perfil').addUserOption(o => o.setName('membro').setDescription('De quem?').setRequired(false)),
     async execute({ client, interaction, message, isSlash }) {
-        if (!check(isSlash ? interaction.user.id : message.author.id, 'avatar', 2000)) return;
+        if (!await aguardar({ interaction, message }, 'avatar', 2000)) return;
         const alvo = isSlash ? (interaction.options.getUser('membro') || interaction.user) : (message.mentions.users.first() || message.author);
         const membro = await (isSlash ? interaction.guild : message.guild).members.fetch(alvo.id).catch(() => null);
         const aGlobal = alvo.displayAvatarURL({ size: 1024, extension: 'png' });

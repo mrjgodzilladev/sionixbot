@@ -1,13 +1,13 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { base, erro } = require('../../core/embed');
-const { check } = require('../../core/cooldown');
+const { aguardar } = require('../../core/cooldown');
 
 module.exports = {
     categoria: 'Util',
     exemplo: '!userinfo @fulano',
     data: new SlashCommandBuilder().setName('userinfo').setDescription('Informações de um usuário').addUserOption(o => o.setName('membro').setDescription('Quem?').setRequired(false)),
     async execute({ client, interaction, message, isSlash }) {
-        if (!check(isSlash ? interaction.user.id : message.author.id, 'userinfo', 2000)) return;
+        if (!await aguardar({ interaction, message }, 'userinfo', 2000)) return;
         const alvo = isSlash ? (interaction.options.getUser('membro') || interaction.user) : (message.mentions.users.first() || message.author);
         const guild = isSlash ? interaction.guild : message.guild;
         const membro = await guild.members.fetch(alvo.id).catch(() => null);

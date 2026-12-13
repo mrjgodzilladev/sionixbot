@@ -27,12 +27,12 @@ PARTE 2: DANDO VIDA AO BOT (5 MINUTINHOS)
 2. Clica no botão "New Application" (Nova Aplicação) e dá um nome maneiro pro seu bot (ex: "Bot do João").
 3. No menu da esquerda, clica em "Bot".
 4. Clica em "Reset Token" e depois em "Copy" (Copiar). GUARDA ESSE CÓDIGO! É o seu TOKEN.
-5. Ainda nessa página, rola até "Privileged Gateway Intents" e liga as TRÊS chavinhas (PRESENCE, SERVER MEMBERS e MESSAGE CONTENT). Não esquece de salvar.
+5. Ainda nessa página, rola até "Privileged Gateway Intents" e NÃO liga tudo de uma vez: deixe as três DESLIGADAS no começo. O SionixBot funciona só com o essencial. Se você for usar comandos por prefixo (!ping), boas-vindas para novos membros ou avisos de AFK, ligue apenas a intent necessária àquele recurso, salve — e ajuste também o arquivo .env: intents de conteúdo de mensagens/valores só são pedidas ao Discord quando ENABLE_PREFIX=1 ou ENABLE_GREETINGS=1 no .env (sem isso o bot nem sai do lugar com elas). A lista do que cada recurso precisa está em docs/permissoes.md.
 
 Agora, pra colocar ele no seu servidor:
 1. Ainda no site, clica em "OAuth2" > "URL Generator".
 2. Em "Scopes", marca a caixinha "bot" e "applications.commands".
-3. Em "Bot Permissions", marca "Administrator" (Administrador). Pode confiar, é o seu bot mesmo! Isso evita erros chatos de permissão.
+3. Em "Bot Permissions", marca SÓ as permissões dos recursos que você vai usar (ex.: Ver Canal, Enviar Mensagens, Incorporar Links; Gerenciar Canais e Gerenciar Cargos para tickets; Banir/Expulsar/Castigar para moderação). Evite "Administrator": ele dá controle total do servidor ao bot. A lista recomendada está em docs/permissoes.md.
 4. Copia o link que apareceu lá embaixo, cola no navegador, escolhe o seu servidor e autoriza.
 5. Se o bot não aparecer no servidor, fecha e abre o Discord de novo.
 
@@ -135,7 +135,7 @@ Calma, não entrou em pânico! Se algo deu errado, é normal. Todo programador (
   O QUE FAZER: O cargo do bot precisa estar ACIMA do cargo da pessoa que você quer banir. Vá nas Configurações do Servidor > Cargos e arraste o cargo do bot pra cima.
 
 * ERRO: "O bot apagou minha mensagem do nada!"
-  O QUE FAZER: Você ativou o Anti-Spam ou o Trust Score. Vá no arquivo config.json e mude os campos "antispam" e "trust" para false.
+  O QUE FAZER: Na versão 3.0.0 a configuração fica no banco do bot, por servidor (nada de editar config.json na mão). Confira com /config ver e ajuste em /setup ou no Studio. Veja docs/configuracao.md.
 
 * ERRO: "Deu erro no Render (Build failed) e o bot não ligou."
   O QUE FAZER: Você provavelmente digitou algo errado no Build Command ou no Start Command. Confere se tá exatamente "npm install" e "npm start".
@@ -144,7 +144,7 @@ Calma, não entrou em pânico! Se algo deu errado, é normal. Todo programador (
   O QUE FAZER: O bot puxa o nome automaticamente ao ligar. Se você mudou no site, precisa ir no Render (ou terminal) e reiniciar o bot para ele atualizar.
 
 * ERRO: "O bot tá com a cor errada / eu não gosto do nome SionixBot."
-  O QUE FAZER: Abra o arquivo config.json e mude o "embedColor" e o "emoji". Se quiser mudar o nome do bot, vá no Developer Portal e mude o nome dele.
+  O QUE FAZER: A cor/emoji padrão vêm de config.example.json (arquivo de referência da instalação) — na 3.0.0 eles são valores padrão do bot, não configuração por servidor. Se quiser mudar o nome do bot, vá no Developer Portal e mude o nome dele.
 
 ------------------------------------------------------------
 FIM!

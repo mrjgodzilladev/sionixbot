@@ -38,3 +38,42 @@ test('desktop e mobile operam a demonstração e salvam a configuração', async
     await page.getByRole('navigation').getByRole('link', { name: 'Enquetes' }).click();
     await expect(page.getByText('Nenhum registro para esta consulta.')).toBeVisible();
 });
+
+test('responsivo sem overflow horizontal em várias larguras', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByText('Demonstração — gateway simulado')).toBeVisible();
+    for (const width of [320, 360, 390, 768, 1024, 1920]) {
+        await page.setViewportSize({ width, height: 800 });
+        const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+        expect(fits, `overflow horizontal em ${width}px`).toBe(true);
+    }
+});
+
+test('navegação por teclado: skip link foca o conteúdo; grupos do Setup visíveis', async ({ page }) => {
+    await page.goto('/');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.skip')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#main')).toBeFocused();
+    const menu = page.getByRole('button', { name: 'Módulos' });
+    if (await menu.isVisible()) await menu.click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Setup Studio' }).click();
+    await expect(page.getByRole('group', { name: 'Atendimento (tickets)' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Boas-vindas' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Moderação de mensagens' })).toBeVisible();
+});
+
+test('resposta atrasada da visão geral não sobrescreve a navegação seguinte', async ({ page }) => {
+    await page.route('**/api/guilds/*/overview*', async (route) => {
+        await new Promise(r => setTimeout(r, 500));
+        await route.continue();
+    });
+    await page.goto('/');
+    const menu = page.getByRole('button', { name: 'Módulos' });
+    if (await menu.isVisible()) await menu.click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Tickets', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Tickets' })).toBeVisible();
+    await page.waitForTimeout(900);
+    await expect(page.getByRole('heading', { name: 'Tickets' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Farol da Enseada' })).toHaveCount(0);
+});

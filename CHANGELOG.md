@@ -1,5 +1,13 @@
 # Changelog
 
+## Não lançado — candidata 3.0.0 em desenvolvimento
+
+Trabalho contínuo de estabilização e experiência (Fases 1–3 da iniciativa Quality & Experience), ainda sem release:
+
+- Correções críticas: autorização e notificações de tickets, unicidade de ticket aberto, módulos respeitados em todos os pontos de entrada, sorteios com estados terminais consistentes, auditoria de moderação recuperável (outbox idempotente), softban recuperável, encerramento ordenado com drenagem e AutoMod sem falsas confirmações.
+- Integridade: diagnóstico de capacidade/integridade, backup com identidade por era do schema, restauração endurecida, permissões de diretório seguras.
+- Experiência: `/status` diagnóstico de verdade, `/setup` e `/help` com estado real, Studio com grupos de configuração e estados de saúde, identidade visual tokenizada (claro/escuro, foco visível, movimento reduzido).
+
 ## 3.0.0 — Community Management Core V1
 
 - Compilação incremental TypeScript e testes locais sem token.

@@ -1,8 +1,8 @@
 # Segurança
 
-Envie descobertas que envolvam dados de comunidades ou permissões pelo canal privado do mantenedor no GitHub, se habilitado. Use registros fictícios e descreva o comportamento esperado. Evite publicar tokens, IDs de comunidades ou conteúdo de tickets.
+Para relatos confidenciais, use os recursos privados do repositório no GitHub, se habilitados (ex.: *Private vulnerability reporting*). Se não estiverem disponíveis, abra uma issue **sem detalhes sensíveis** (sem tokens, IDs de comunidades ou conteúdo de tickets) pedindo contato do mantenedor. Use registros fictícios e descreva o comportamento esperado.
 
-O histórico Git anterior contém arquivos auxiliares SQLite. Eles foram removidos do checkout antes desta mudança. A inspeção foi feita por nome. A revisão de exposição histórica dos registros cabe ao mantenedor.
+Histórico do repositório: dois arquivos auxiliares de SQLite (`data/sionix.db-wal`/`-shm`) de um banco de testes do projeto foram publicados por engano em 2026-10-25 e removidos posteriormente. Eles foram inspecionados localmente por agregados (Fase 0 da iniciativa de qualidade): continham apenas registros fictícios/de teste do mantenedor, sem credenciais, e-mails ou conteúdo de comunidades reais. Os blobs foram removidos do histórico por reescrita autorizada; objetos inalcançáveis ainda podem existir no GitHub até a expurgo definitivo pelo suporte (pendência registrada internamente como SEC-HIST-01R). Não compartilhe arquivos de banco de dados (`*.db`, `*-wal`, `*-shm`) nem o outbox de auditoria (`audit-outbox.jsonl`) em reportes públicos.
 
 A instalação local padrão usa apenas o intent Guilds. Ative módulos opcionais com os intents correspondentes e conceda permissões isoladas por canal. A equipe de tickets precisa do cargo configurado e da permissão Gerenciar Canais. O dono do ticket também pode fechar o próprio atendimento.
 

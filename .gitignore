@@ -13,6 +13,7 @@ config.json
 *-journal
 *-wal
 *-shm
+audit-outbox.jsonl
 *.log
 logs/
 backups/
