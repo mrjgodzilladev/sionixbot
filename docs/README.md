@@ -12,7 +12,7 @@ Documentação do SionixBot organizada por nível de experiência. Comece pelo s
 
 Ordem canônica: instalar → criar a aplicação → preencher o `.env` → Doctor → registrar → iniciar.
 
-## Guias de entrada (por assunto, GOV-018)
+## Guias de entrada (por assunto)
 
 - [QUICKSTART](./QUICKSTART.md) · [INSTALL](./INSTALL.md) · [HOSTING](./HOSTING.md) · [CONFIGURATION](./CONFIGURATION.md) · [COMMANDS](./COMMANDS.md)
 - [DEVELOPMENT](./DEVELOPMENT.md) · [ARCHITECTURE](./ARCHITECTURE.md) · [TROUBLESHOOTING](./TROUBLESHOOTING.md) · [UPDATING](./UPDATING.md) · [BACKUP-RESTORE](./BACKUP-RESTORE.md)
@@ -38,4 +38,4 @@ Ordem canônica: instalar → criar a aplicação → preencher o `.env` → Doc
 
 - [Arquitetura e estrutura do projeto](./arquitetura.md)
 - [Contribuindo](../CONTRIBUTING.md) · [Testes e QA Engine](./desenvolvimento/testes-qa.md)
-- Relatórios técnicos de prontidão ficam na raiz do repositório (ex.: `NODE_COMPATIBILITY_REPORT.md`, `SINGLE_INSTANCE_REPORT.md`) — são evidências de engenharia, não guias de uso.
+- **Relatórios técnicos, auditorias e evidências:** [catálogo de relatórios](./reports/README.md). Eles ficam separados dos tutoriais para não atrapalhar quem só quer instalar e usar o bot.
