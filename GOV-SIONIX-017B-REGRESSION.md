@@ -232,3 +232,23 @@ Segunda auditoria independente (agente separado, somente leitura):
 **PASS WITH CONDITIONS** — F-01…F-10 corrigidos nos testes/caminhos
 provados, nenhum resíduo acima de P3; árvore auditada idêntica à publicada
 (hash de status e HEAD conferidos antes/depois pelo auditor).
+
+---
+
+## CI do commit de remediação e correção do cancelamento (22.18.0)
+
+Primeiro push da remediação (`01ec28c`): CI **vermelha somente no leg
+22.18.0** — `orçamento global` cancelado (`cancelledByParent`) no teste
+de shutdown. Causa raiz: os timers de race do lifecycle usavam `unref()`;
+quando são o único handle pendente (stopJobs que nunca resolve), o event
+loop esvazia e o processo Node sai no meio do shutdown (no runner
+processo-por-arquivo do Node 22 o teste é cancelado; em produção, o
+shutdown poderia ser abandonado silenciosamente na mesma janela).
+
+Correção (delta mínimo, mesmo arquivo): timers de race do lifecycle
+passaram a ser **referenciados** (sempre com `clearTimeout` nos caminhos
+de sucesso e tetos curtos — nenhum vazamento de handle). Revalidação
+local: suíte integral verde no host e no container **22.18.0 sem rede
+(282 PASS, 0 cancelled)**. Commit corretivo e nova CI registrados na
+entrega da rodada; nenhuma outra mudança de comportamento.
+- **Follow-up obrigatório (reauditoria do delta):** remover o `unref()` de `studioTimer` em `src/index.js` (mesmo padrão, teto derivado do orçamento + `clearTimeout` já presentes) com reauditoria focada; manter `deadline.unref()` como backstop intencional documentado. Não bloqueia este push; bloqueia declarar fechado o achado "shutdown abandonado em produção".

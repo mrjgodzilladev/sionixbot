@@ -40,8 +40,10 @@ async function drainInFlight(timeoutMs = 5000) {
         let timer;
         const drained = Promise.allSettled([...inFlight]).then(() => true);
         const timedOut = new Promise(resolve => {
+            // Timer REFERENCIADO de propósito: se for o único handle durante
+            // a drenagem, unref deixaria o event loop esvaziar e o processo
+            // sairia no meio do shutdown (cancelamento observado em CI 22.18).
             timer = setTimeout(() => resolve(false), remaining);
-            timer.unref?.();
         });
         const done = await Promise.race([drained, timedOut]);
         clearTimeout(timer);
@@ -95,7 +97,6 @@ function createShutdown({ destroyClient, stopJobs, closeStore, releaseLock, drai
                         Promise.resolve().then(() => stopJobs()),
                         new Promise(resolve => {
                             timer = setTimeout(() => { timedOut = true; resolve(); }, cap);
-                            timer.unref?.();
                         }),
                     ]).finally(() => clearTimeout(timer));
                     if (timedOut) {
@@ -161,7 +162,7 @@ async function destroyClientBounded(client, { timeoutMs = 5000, forceMs = 2000 }
     const destroyPromise = Promise.resolve().then(() => client.destroy()).catch(error => { destroyError = error; });
     const timedOut = await Promise.race([
         destroyPromise.then(() => false),
-        new Promise(resolve => { timer = setTimeout(() => resolve(true), timeoutMs); timer.unref?.(); }),
+        new Promise(resolve => { timer = setTimeout(() => resolve(true), timeoutMs); }),
     ])
         .finally(() => clearTimeout(timer));
     if (!timedOut && !destroyError) return { forced: false };
@@ -173,7 +174,7 @@ async function destroyClientBounded(client, { timeoutMs = 5000, forceMs = 2000 }
     let forceTimer;
     const raceForce = (promise) => Promise.race([
         Promise.resolve(promise).catch(() => {}),
-        new Promise(resolve => { forceTimer = setTimeout(resolve, forceMs); forceTimer.unref?.(); }),
+        new Promise(resolve => { forceTimer = setTimeout(resolve, forceMs); }),
     ]).finally(() => clearTimeout(forceTimer));
 
     const manager = client.ws?._ws;
