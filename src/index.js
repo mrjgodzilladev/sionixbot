@@ -5,6 +5,7 @@ const { loadCommands, loadEvents } = require('./core/loader');
 const { createShutdown } = require('./core/lifecycle');
 
 async function main() {
+    require('./core/runtime-policy').assertSupportedRuntime();
     if (!config.token || config.token === 'cole_seu_token_aqui') {
         throw new Error('DISCORD_TOKEN deve ser configurado no .env.');
     }

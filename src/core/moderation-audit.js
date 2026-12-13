@@ -29,8 +29,9 @@ const { redact } = require('./redact');
  * ao moderador). O sink é idempotente por op_id, então replay é seguro.
  */
 
-const defaultOutboxPath = () => process.env.AUDIT_OUTBOX_PATH
-    || path.join(__dirname, '..', '..', 'data', 'audit-outbox.jsonl');
+const { resolveOutboxPath } = require('./data-dir');
+
+const defaultOutboxPath = () => resolveOutboxPath(process.env, path.join(__dirname, '..', '..'));
 
 let replayTimer;
 function scheduleReplay(store) {

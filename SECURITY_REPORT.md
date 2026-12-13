@@ -253,3 +253,17 @@ encerramento de A1 e dos médios, **sem riscos ALTOS remanescentes**.
   autorização explícita é dry-run (nenhuma mutação).
 - Evidência do engine em `artifacts/` com modo `0600`; nenhum segredo é
   impresso (mensagens de erro truncam IDs). Nenhuma dependência nova.
+
+
+---
+
+## GOV-SIONIX-013 — Notas de segurança das entregas
+
+- Doctor: sem rede, sem imports do runtime de conexão, segredos nunca
+  impressos (testes com canário); leitura do banco só com WAL limpo via
+  `immutable=1` (WAL ativo = BLOQUEADO, sem abrir).
+- DATA_DIR: guarda anti-banco-vazio evita criação silenciosa; caminhos
+  relativos ancorados na raiz (não no cwd); symlink não seguido p/ chmod.
+- Pacote de produção: allowlist com aborto se `.env`/DB/WAL/outbox passarem;
+  nenhum segredo arquivado nos ensaios (tokens sintéticos descartáveis).
+- Sem dependências novas. SEC-HIST-01R e F1-RET-02 inalterados.

@@ -1,0 +1,172 @@
+# PROJECT_STATE — SionixBot 3.0.0 (checkpoint de encerramento)
+
+> Iniciativa Quality & Experience **encerrada** por decisão do mantenedor.
+> Desenvolvimento congelado; manutenção controlada (ver §10).
+> Este documento é a fotografia local do estado — não substitui os relatórios
+> por fase (`EXECUTION_REPORT.md`, `FINAL_AUDIT_REPORT.md`, `QA_REPORT.md`…).
+
+## 1. Identificação
+
+| Campo | Valor |
+| --- | --- |
+| Repositório | https://github.com/mrjgodzilladev/sionixbot (`origin`) |
+| Branch candidata | `feature/sionixbot-v2` |
+| Commit candidato publicado | `be8b8e9fce13c66e6af683b42e24b474864458d0` (local == remoto) |
+| Versão | `3.0.0` **candidata** (sem release; versão não alterada nesta iniciativa) |
+| Runtime | Node v26.13.1 / npm 12.2.3 (pinados em `package.json` engines + CI) |
+| Dependências diretas | `discord.js` 14.27.0 (lockfile), `dotenv` — nenhuma dependência nova foi adicionada em nenhuma fase |
+
+Histórico de publicação: `2358634` (base Fases 1–4) → `8d7cbbb` (Fases 1–4) →
+`ed235b5` (fix E2E) → `be8b8e9` (QA Engine GOV-010/011). `main` permanece
+`be2bbf3` (histórico reescrito na Fase 0 com autorização, sem os blobs de teste).
+
+## 2. Working tree (local, pós-checkpoint)
+
+- HEAD commitado e publicado: `be8b8e9` (árvore limpa de código).
+- Alterações **locais não commitadas** (registros pós-commit, aguardando
+  autorização para publicar): `DISTRIBUTION_REPORT.md`, `EXECUTION_REPORT.md`,
+  `RELEASE_READINESS.md` modificados; `GOV-SIONIX-008.md`,
+  `GOV-SIONIX-009.md`, `GOV-SIONIX-011.md`, este `PROJECT_STATE.md` novos.
+- Artefatos locais fora do Git (`artifacts/`): tarball do candidato
+  (`sionixbot-candidate.tar.gz`, 159 arquivos, SHA-256 `4c42c6cd…`),
+  manifesto, capturas do Studio (`estudio-fase3/`), evidência do QA Engine
+  (`qa-engine-report.json`) e rascunho privado ao GitHub Support
+  (`GITHUB_SUPPORT_REQUEST.txt`).
+
+## 3. Testes, CI e cobertura
+
+| Verificação | Resultado |
+| --- | --- |
+| `npm test` (unitários/integração sintéticos) | **138/138** |
+| Playwright (`npm run test:e2e`) | **8/8** (demo: fluxo, responsivo 320–1920, teclado, resposta atrasada) |
+| Typecheck / build / sintaxe | OK |
+| `npm audit --audit-level=high` | 0 vulnerabilidades |
+| CI remota do commit `be8b8e9` | push 49051972071 **SUCCESS** · PR 49051977200 **SUCCESS** |
+| Cobertura (V8 nativo, suíte de 138) | **linhas 81,7% (3536/4328) · funções 78,4% (389/496)** · branches: não produzidos pela ferramenta |
+| Instalação limpa do pacote | `npm ci` (0 vulns) + build + 138/138 + demo HTTP 200 |
+
+Contagem histórica de testes: Fase 0 = 17 · Fase 1 = 57 · Fase 2 = 80 ·
+Fase 3 = 95 · Fase 4 = 103 · consolidação = 107 · GOV-011 = **138**.
+
+## 4. Benchmarks (referência, ambiente do mantenedor)
+
+- Inicialização do núcleo ≈3,5 ms; fila simulada de 500 jobs ≈63–65 ms
+  (série histórica 56,9 → 58,9 → 63,3 ms sem dispersão na origem: **não
+  conclusivo como regressão**, custo ≈0,0128 ms/job).
+- Leitura SQLite mediana ≈0,017 ms; escrita ≈0,013–0,020 ms/op estáveis de
+  100→5000 operações; RSS ocioso ≈70 MB; CPU ociosa <0,1% de um núcleo.
+- Soak anterior: 6.000 jobs com reinício do loop, timers a 0, heap +0,1 MiB
+  pós-GC. Detalhes e metodologia: `BENCHMARK_REPORT.md`.
+
+## 5. Arquitetura atual (resumo)
+
+- **Runtime:** CommonJS `src/` compilado para `dist/` via `tsc`
+  (`allowJs`, `checkJs:false`; tipos estritos só nos módulos `.ts`:
+  `authorization`, `config-contract`, `redact`). Client discord.js com
+  intents mínimas (Guilds; demais sob flags de ambiente).
+- **Persistência:** SQLite nativo (`node:sqlite`, WAL) com migrações
+  versionadas 1–7 em transação única, settings por guild com revisão
+  otimista, fila de jobs persistente com lease, auditoria de moderação com
+  outbox durável idempotente (`op_id`) e restauração validada por identidade.
+- **Superfícies:** slash commands + prefixo opcional, componentes com
+  política única de autorização, Studio opcional (HTTP nativo, OAuth2+PKCE,
+  CSRF, sessões, allowlist de origem) desacoplado do bot.
+- **QA Engine (dev-only):** `qa-engine/` + `test/qa-engine*.test.js` +
+  skill `.agents/skills/sionixbot-qa/` — **nunca** importado pelo runtime.
+
+## 6. Funcionalidades disponíveis e suspensas
+
+**Disponíveis:** moderação completa (warn/ban/kick/timeout/softban
+recuperável/tempban com revisão manual/histórico), tickets com painel e
+política única de fechamento, sorteios com estados terminais, enquetes,
+sugestões, lembretes persistentes, AFK, lock com preservação de permissão,
+slowmode, painéis de cargos com aprovação, boas-vindas (com intent+flag),
+passatempos utilitários, `/setup`+`/config`+`/status` diagnósticos, Studio
+opcional com observabilidade.
+
+**Suspensas de propósito:** transcrições de tickets (sem política aprovada),
+`snipe` e `nuke` (respostas explícitas de indisponibilidade), sanções
+automáticas por contagem de avisos. Nenhuma foi removida.
+
+## 7. Como reutilizar o QA Engine
+
+```bash
+npm test                                   # suíte completa (138)
+npm run qa:engine                          # runner standalone -> artifacts/qa-engine-report.json
+node scripts/qa-engine-run.js              # idem, sem npm
+NODE_V8_COVERAGE=./coverage npm test && node scripts/coverage-report.js ./coverage
+npm run benchmark                          # núcleo (scripts/benchmark.js)
+node scripts/benchmark-phase2.js           # cargas 100–5000
+node --expose-gc scripts/stability-phase4.js
+```
+
+Leitura obrigatória antes de mexer: `.agents/skills/sionixbot-qa/SKILL.md`,
+`QA_ENGINE_REPORT.md`, `DISCORD_INTEGRATION_MATRIX.md` (INT-01…50).
+Modo padrão é offline; qualquer modo real exige as guardas de
+`qa-engine/preflight.js` + autorização específica (nunca via chat com tokens).
+
+## 8. Estado das PRs
+
+| PR | Estado | Head | Notas |
+| --- | --- | --- | --- |
+| #2 (candidata) | **OPEN** | `be8b8e9` | 3 commits à frente da `main`; CI verde nos dois eventos |
+| #1 (modern-v1) | **CLOSED** (substituída) | `8b3a713` | Branch preservada; fechamento sem perda (ancestral direto) |
+
+## 9. Pendências de segurança e governança
+
+| Item | Estado | Responsável/ação |
+| --- | --- | --- |
+| SEC-HIST-01R | **OPEN** | Mantenedor encaminha purge ao GitHub Support (rascunho local pronto; objetos seguem recuperáveis por hash até lá) |
+| F1-RET-02 | **OPEN (implementação)** | Política aprovada como diretriz; expurgo não implementado/autorizado; risco de crescimento monitorado |
+| Integração real Discord | **NOT_RUN** | Matriz de 50 cenários pronta; aguarda ambiente descartável + autorização específica de execução |
+| Skill no Codex | **Não verificada** | Carregamento comprovado só no OpenCode deste ambiente |
+| Link de contato (relato do Recicle) | **Não localizado** no workspace | Nenhum destino inventado; verificar fora do repo se aplicável |
+| Resíduos de auditoria | Baixos/documentados | TOCTOU do softban, ops além do drain, throttle de alertas, lock×unlock opostos (`FINAL_AUDIT_REPORT.md`) |
+
+## 10. Política de manutenção e critérios de retomada
+
+Congelado o escopo funcional. Mudanças futuras apenas por: bug comprovado,
+vulnerabilidade, regressão, mudança relevante da API do Discord, problema de
+desempenho mensurado, feedback de usuários ou necessidade concreta de
+manutenção — sempre com testes sintéticos, auditoria proporcional e, para
+operações remotas (commit/push além da branch autorizada, registro de
+comandos, integração real), autorização específica do mantenedor.
+
+Para retomar desenvolvimento (nova iniciativa numerada), são necessários:
+(1) deliberação explícita dos conselhos; (2) escopo fechado e critérios de
+aceite; (3) decisão sobre SEC-HIST-01R e F1-RET-02; (4) ambiente de teste
+aprovado se a integração real entrar no escopo. Sem isso, o estado esperado é
+**somente leitura + correções de segurança questionadas caso a caso**.
+
+## 11. Autorizações vigentes (resumo)
+
+- Vigentes: manutenção local do código/relatórios; uso do QA Engine offline.
+- **Não vigentes:** commit/push novos (exceto os já publicados), merge,
+  release, tags, alteração da `main`, reescrita de histórico, exclusão de
+  dados, ativação de retenção/transcrições, conexão ao Discord real.
+
+---
+
+*Fazer o necessário, fazer bem feito e consumir o mínimo de recursos possível.*
+
+
+---
+
+## GOV-SIONIX-013 — Installation, Distribution & Data Safety (local, não publicado)
+
+Trabalho local sobre `be8b8e9` (sem commit/push). Principais resultados:
+
+- **Compatibilidade:** adaptador `node:sqlite` (`Database ?? DatabaseSync`);
+  engines `>=22.18.0 <23 || >=24.0.0 <25 || >=26.13.1 <27` (pisos testados);
+  suíte 154 testes verde em 22.18.0/24.0.0 (containers) e 26.13.1 (host).
+- **DATA_DIR:** resolução retrocompatível + guarda anti-banco-vazio + outbox
+  acoplado; Doctor e testes de integração próprios.
+- **Doctor:** `npm run doctor` checks 1–6, somente leitura de verdade
+  (`immutable=1` p/ WAL limpo; WAL ativo = BLOQUEADO), JSON opcional.
+- **Pacote de produção:** 103 payloads / ~106 KB, `dist/` pré-compilado,
+  SHA256SUMS + SBOM + PACKAGE_INFO (experimental, origem não versionada);
+  instalação `--omit=dev` validada de ponta a ponta.
+- **Suíte/cobertura:** 165 testes; cobertura agregada recalculada
+  79,6% linhas / 81,4% funções (merge V8 corrigido; ver QA_REPORT).
+- Pendências inalteradas: SEC-HIST-01R, F1-RET-02 (sem exclusão), integração
+  real NOT_RUN, beta adiado, Codex não verificado.

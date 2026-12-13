@@ -1,5 +1,12 @@
 const assert = require('node:assert/strict');
-const { test } = require('node:test');
+const { test, after } = require('node:test');
+// Keepalive de harness: timers de drain/scheduler do produto são unref()
+// (correto em produção). Em isolamento por processo (Node 22, sem
+// --test-isolation=none) a event loop esvaziava e o runner cancelava os
+// testes com promessas pendentes. Um handle ref'd mantém o loop do arquivo.
+const keepalive = setInterval(() => {}, 250);
+after(() => clearInterval(keepalive));
+
 const { mkdtempSync, rmSync, readFileSync, existsSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
@@ -195,7 +202,7 @@ test('V4-F1-05: migration matrix — clean install, reopen, partial v5, interrup
     db.raw.close();
     // Estado parcial v5 (sem op_id): reabrir aplica só a migração 6
     {
-        const raw = new (require('node:sqlite').Database)(file);
+        const raw = new (require('../dist/core/sqlite-adapter').Database)(file);
         raw.exec('DROP INDEX IF EXISTS stats_mod_op_id');
         raw.exec('ALTER TABLE stats_mod DROP COLUMN op_id');
         raw.exec('PRAGMA user_version = 5');
@@ -208,7 +215,7 @@ test('V4-F1-05: migration matrix — clean install, reopen, partial v5, interrup
     db.raw.close();
     // Migração interrompida por falha de DDL: transação inteira rola para trás
     {
-        const raw = new (require('node:sqlite').Database)(file);
+        const raw = new (require('../dist/core/sqlite-adapter').Database)(file);
         raw.exec('DROP INDEX IF EXISTS tickets_one_open_per_user');
         raw.exec('DROP INDEX IF EXISTS stats_mod_op_id');
         raw.exec('ALTER TABLE stats_mod DROP COLUMN op_id');
@@ -218,7 +225,7 @@ test('V4-F1-05: migration matrix — clean install, reopen, partial v5, interrup
     }
     assert.throws(() => createStore(file));
     {
-        const raw = new (require('node:sqlite').Database)(file);
+        const raw = new (require('../dist/core/sqlite-adapter').Database)(file);
         assert.equal(raw.prepare('PRAGMA user_version').get().user_version, 4, 'version unchanged after failed migration');
         assert.equal(raw.prepare("SELECT 1 FROM sqlite_schema WHERE name='tickets_one_open_per_user'").get(), undefined, 'index creation rolled back too');
         raw.exec(`CREATE TABLE stats_mod (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT, moderator_id TEXT, alvo_id TEXT, acao TEXT, motivo TEXT, created_at INTEGER)`);
@@ -229,7 +236,7 @@ test('V4-F1-05: migration matrix — clean install, reopen, partial v5, interrup
     db.raw.close();
     // Versão desconhecida: falha fechada, sem tocar nos dados
     {
-        const raw = new (require('node:sqlite').Database)(file);
+        const raw = new (require('../dist/core/sqlite-adapter').Database)(file);
         raw.exec('PRAGMA user_version = 99');
         raw.close();
     }

@@ -10,20 +10,28 @@
     "demo": "npm run build && node dist/web/demo.js",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test-isolation=none --test",
+    "test": "npm run build && node scripts/run-tests.js",
     "prestart": "npm run build",
     "commands:register": "npm run build && node dist/register.js",
     "data": "npm run build && node dist/data-cli.js",
+    "doctor": "npm run build && node dist/doctor.js",
     "benchmark": "npm run build && node --expose-gc scripts/benchmark.js",
     "test:e2e": "npm run build && playwright test",
     "benchmark:studio": "npm run build && node scripts/benchmark-studio.js",
     "qa:engine": "npm run build && node scripts/qa-engine-run.js"
   },
   "engines": {
-    "node": "^26.13.1"
+    "node": ">=22.18.0 <23 || >=24.0.0 <25 || >=26.13.1 <27"
   },
   "author": "Sionix",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mrjgodzilladev/sionixbot.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mrjgodzilladev/sionixbot/issues"
+  },
   "dependencies": {
     "discord.js": "^14.16.3",
     "dotenv": "^16.4.5"

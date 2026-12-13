@@ -149,7 +149,7 @@ test('migration reconciles pre-existing duplicate open tickets keeping the oldes
     const { mkdtempSync, rmSync } = require('node:fs');
     const { tmpdir } = require('node:os');
     const { join } = require('node:path');
-    const { Database } = require('node:sqlite');
+    const { Database } = require('../dist/core/sqlite-adapter');
     const dir = mkdtempSync(join(tmpdir(), 'sionixbot-ticket-mig-'));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     const file = join(dir, 'dup.db');

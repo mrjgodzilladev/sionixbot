@@ -31,14 +31,14 @@ Quero que você consiga baixar o projeto, configurar seu bot e colocar ele para 
 
 ## 🚀 Bora rodar?
 
-1. Instale o Node.js 26.13.1 e npm 12.2.3. Confira com `node -v` e `npm -v`.
-2. Extraia o ZIP desta versão e abra um terminal na pasta. Execute `npm ci --ignore-scripts`.
+1. Instale o Node.js **22.18+, 24.x ou 26.13.1+** (recomendado: **26**, a versão de referência). Confira com `node -v`. Se o `npm run doctor` (passo 6) acusar o ambiente, ele explica o que ajustar — ele não muda nada no seu disco.
+2. Extraia o ZIP desta versão e abra um terminal na pasta. Quem usa o **pacote de produção** (já compilado) roda `npm ci --omit=dev --ignore-scripts`; quem clona o código-fonte roda `npm ci --ignore-scripts` (instala também as ferramentas de desenvolvimento).
 3. Crie uma aplicação no Discord Developer Portal. Em **Bot**, obtenha o token. Em **OAuth2**, autorize a aplicação no seu servidor com os escopos `bot` e `applications.commands` e as permissões dos módulos escolhidos.
 4. Copie `.env.example` para `.env`. Preencha `DISCORD_TOKEN`, `DISCORD_APPLICATION_ID` e `GUILD_ID`. Guarde o token só no arquivo privado.
-5. Registre os comandos com `npm run commands:register -- --guild ID_DO_SERVIDOR --app ID_DA_APLICACAO`. Use os mesmos IDs do `.env`.
-6. Rode `npm start`. No Discord, abra `/setup` e configure os módulos que seu servidor vai usar.
+5. Registre os comandos com `npm run commands:register -- --guild ID_DO_SERVIDOR --app ID_DA_APLICACAO`. Use os mesmos IDs do `.env`. (Sem este passo, o `/` não lista os comandos no servidor.)
+6. Rode `npm run doctor` para conferir ambiente, configuração e banco (somente leitura). Se estiver tudo certo, rode `npm start`. No Discord, abra `/setup` e configure os módulos que seu servidor vai usar.
 
-Para uma instalação contínua, mantenha uma única instância do processo com volume persistente em `data/`. Use `Ctrl+C` ou SIGTERM para desligar antes de atualizar. Consulte as permissões mínimas e a rotina de recuperação nos guias abaixo.
+Para uma instalação contínua, mantenha uma única instância do processo com os dados em disco/volume persistente. Por padrão eles ficam em `data/`; defina `DATA_DIR` no `.env` para outro caminho (com banco no caminho padrão, o bot recusa iniciar se um `DATA_DIR` errado esconder seus dados). Use `Ctrl+C` ou SIGTERM para desligar antes de atualizar. Por plataforma (VPS, Docker, SquareCloud...), veja [Hospedagem](./docs/hospedagem.md); para atualizar/recuperar, [Migração e recuperação](./MIGRATION_GUIDE.md).
 
 > **Estado da versão:** o `3.0.0` é uma **candidata em desenvolvimento ativo** — ainda não há release publicada dela. A última versão histórica estável é a `2.1.0` (legada; o `LEIA-ME.txt` é o guia histórico daquela versão, com correções pontuais de segurança — para instalar/configurar a 3.0.0, siga este README).
 
@@ -51,7 +51,8 @@ Para uma instalação contínua, mantenha uma única instância do processo com 
 
 - [Permissões e intents](./docs/permissoes.md)
 - [Configuração](./docs/configuracao.md)
-- [Migração de 2.1.0 e recuperação](./docs/migracao.md)
+- [Migração de 2.1.0 e recuperação](./MIGRATION_GUIDE.md)
+- [Hospedagem por ambiente](./docs/hospedagem.md)
 - [Arquitetura](./docs/arquitetura.md)
 - [Validação local](./docs/validacao.md)
 - [Discord Developer Portal](https://discord.com/developers/applications)

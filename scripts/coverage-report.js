@@ -53,29 +53,37 @@ for (const [rel, entries] of [...files.entries()].sort()) {
     const starts = lineStarts(text);
     const totalLines = starts.length;
     const covered = new Set();
-    let fnsTotal = 0;
-    let fnsCovered = 0;
+    // Dedupe entre snapshots de processos (filhos de teste): a mesma função
+    // aparece em vários arquivos de cobertura; contar por entrada inflava o
+    // denominador (ex.: 796 "funções" p/ ~500 reais). Chave = nome+offset.
+    const fnMap = new Map();
     const allRanges = [];
     for (const entry of entries) {
         for (const fn of entry.functions || []) {
             if (!fn.ranges?.length) continue;
-            fnsTotal++;
-            if (fn.ranges.some(r => r.count > 0)) fnsCovered++;
+            const key = `${fn.functionName}@${fn.ranges[0].startOffset}`;
+            const hit = fn.ranges.some(r => r.count > 0);
+            fnMap.set(key, (fnMap.get(key) || false) || hit);
             for (const range of fn.ranges) allRanges.push(range);
         }
     }
-    // Linha coberta somente se o MENOR range que a contém tiver count > 0
-    // (ranges externos sempre executam e inflariam o resultado).
+    const fnsTotal = fnMap.size;
+    const fnsCovered = [...fnMap.values()].filter(Boolean).length;
+    // Linha coberta se o MENOR span que a contém tiver count > 0 em ALGUM
+    // snapshot (ranges externos sempre executam e inflariam o resto; entre
+    // snapshots do mesmo span vale o MÁXIMO — subprocessos de teste contam).
     for (let line = 0; line < starts.length; line++) {
         const offset = starts[line];
-        let best = null;
+        let bestSize = Infinity;
+        let bestCount = 0;
         for (const range of allRanges) {
             if (offset >= range.startOffset && offset < range.endOffset) {
                 const size = range.endOffset - range.startOffset;
-                if (!best || size < best.size) best = { size, count: range.count };
+                if (size < bestSize) { bestSize = size; bestCount = range.count; }
+                else if (size === bestSize && range.count > bestCount) bestCount = range.count;
             }
         }
-        if (best && best.count > 0) covered.add(line + 1);
+        if (bestCount > 0) covered.add(line + 1);
     }
     aggLinesCovered += covered.size;
     aggLinesTotal += totalLines;

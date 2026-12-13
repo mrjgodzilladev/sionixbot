@@ -413,3 +413,18 @@ re-revisão. Performance pré/pós sem regressão (código de produção intocad
 Nenhuma operação remota ou integração autenticada foi executada; modo real
 continua guardado por preflight+allowlist+identidade, aguardando autorização
 específica do mantenedor.
+
+
+---
+
+## GOV-SIONIX-011 — QA Engine publicado (commit be8b8e9)
+
+Engine offline consolidado e publicado: commit `be8b8e9` na
+`feature/sionixbot-v2` (push normal), CI verde nos eventos push e PR.
+Auditoria independente do engine em 3 rodadas (reprovado → corrigido →
+aprovado sem ALTOS). Suíte final **138/138**, cobertura linhas 81,7% /
+funções 78,4%. Pacote regenerado do novo commit (159 arquivos, SHA-256
+`4c42c6cd…`) e revalidado em instalação limpa (138/138). Integração real
+segue NÃO executada (matriz pronta, autorização específica pendente);
+SEC-HIST-01R e a implementação de expurgo (F1-RET-02) permanecem abertos
+por decisão do mantenedor. Detalhes em `GOV-SIONIX-011.md` (local).

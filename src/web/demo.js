@@ -4,6 +4,7 @@ const { listen, studioAddress } = require('./start');
 const { validateSettings } = require('../core/guild-settings');
 
 async function main() {
+    require('../core/runtime-policy').assertSupportedRuntime();
     const { port, origin } = studioAddress({ STUDIO_PORT: process.env.STUDIO_PORT }, true);
     const store = createStore(':memory:');
     const id = '100000000000000001';
@@ -46,7 +47,10 @@ async function main() {
     process.once('SIGTERM', () => { void shutdown(); });
 }
 
-main().catch(() => {
-    console.error('Falha ao iniciar a demonstração. Confira a porta configurada.');
+main().catch((error) => {
+    // Recusa de política de runtime exibe a causa (como no register);
+    // demais falhas seguem com a mensagem genérica da demo.
+    if (String(error?.message || '').includes('não é suportado')) console.error(error.message);
+    else console.error('Falha ao iniciar a demonstração. Confira a porta configurada.');
     process.exitCode = 1;
 });

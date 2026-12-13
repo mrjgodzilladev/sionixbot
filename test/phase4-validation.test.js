@@ -5,7 +5,7 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { once } = require('node:events');
 const { ChannelType, PermissionFlagsBits: P, GatewayIntentBits } = require('discord.js');
-const { Database } = require('node:sqlite');
+const { Database } = require('../dist/core/sqlite-adapter');
 const { createStore, schemaVersion } = require('../dist/core/store');
 
 function fixture(t) {

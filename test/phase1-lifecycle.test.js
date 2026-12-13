@@ -1,5 +1,12 @@
 const assert = require('node:assert/strict');
-const { test } = require('node:test');
+const { test, after } = require('node:test');
+// Keepalive de harness: timers de drain/scheduler do produto são unref()
+// (correto em produção). Em isolamento por processo (Node 22, sem
+// --test-isolation=none) a event loop esvaziava e o runner cancelava os
+// testes com promessas pendentes. Um handle ref'd mantém o loop do arquivo.
+const keepalive = setInterval(() => {}, 250);
+after(() => clearInterval(keepalive));
+
 const { createStore } = require('../dist/core/store');
 
 function inject(mocks) {

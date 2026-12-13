@@ -75,3 +75,18 @@ Notas de escopo preservadas:
 - Módulo desligado impede operações **novas**; encerramento de ticket existente e
   conclusão de sorteio existente prosseguem (recuperação, não abandono).
 - Nenhuma exclusão de dados foi implementada na Onda 5.
+
+
+---
+
+## GOV-SIONIX-013 — Rastreabilidade das entregas
+
+| Entrega | Código | Testes | Evidência |
+| --- | --- | --- | --- |
+| Adaptador SQLite + engines | `src/core/sqlite-adapter.js` (3 imports), `package.json` | suíte em 22.18/24.0 (containers), probe comportamental | `NODE_COMPATIBILITY_REPORT.md` |
+| DATA_DIR + guarda | `src/core/data-dir.js`, `database.js`, `moderation-audit.js` | `test/gov013-datadir.test.js` (5+1 skip CI) | `DATA_DIRECTORY_REPORT.md` |
+| Doctor | `src/doctor.js`, script `doctor` | `test/doctor.test.js` (10) | `DOCTOR_REPORT.md` |
+| Pacote de produção | `scripts/package-production.js` | ensaio em diretório vazio (omit=dev) | `PRODUCTION_DISTRIBUTION_REPORT.md` |
+| Safe Update | `MIGRATION_GUIDE.md` (canônico), `docs/migracao.md` (ponteiro) | ensaio legado→pacote + falhas injetadas | `SAFE_UPDATE_REPORT.md` |
+| Docker/hospedagem | `docker/Dockerfile`, `.dockerignore`, `docs/hospedagem.md` | build podman + recriação de container | `DATA_DIRECTORY_REPORT.md` |
+| CI matriz | `.github/workflows/ci.yml` (local) | — (remota NOT_RUN p/ diff novo) | `NODE_COMPATIBILITY_REPORT.md` |

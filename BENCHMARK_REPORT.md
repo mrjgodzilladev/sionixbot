@@ -140,3 +140,20 @@ de produção não foi tocado nesta etapa). Métricas do usuário Recicle
 37 comandos, hospedagem 6,3% de 1.000 MB) são relatos de ambiente real —
 não benchmarks controlados: neste ambiente, RSS ocioso ≈70 MB, banco novo
 ≈184 KiB lógicos (176–184 KiB conforme páginas) e 39 comandos registrados.
+
+
+---
+
+## GOV-SIONIX-013 — Comparativo pós-mudanças (3 reps, mediana)
+
+| Métrica | GOV-011 (antes) | GOV-013 (depois) | Leitura |
+| --- | --- | --- | --- |
+| Inicialização do núcleo | 3,54 ms | 3,58 ms | equivalente (ruído) |
+| Fila simulada 500 jobs | 65,08 ms | 63,4 ms | equivalente |
+| Leitura SQLite mediana | 0,0173 ms | 0,0171 ms | equivalente |
+| RSS inicial | ≈69,7 MB | ≈69,6 MB | equivalente |
+| Doctor (novo, sob demanda) | — | ≈30 ms | ferramenta offline, sem custo residente |
+
+Pacote de produção: 103 payloads / 106.454 bytes (vs. candidato dev
+159 arq. / 186.983 bytes). Nenhuma regressão atribuível; metas de memória
+seguem referência aspiracional, não garantia.

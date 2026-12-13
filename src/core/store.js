@@ -1,4 +1,4 @@
-const { Database } = require('node:sqlite');
+const { Database } = require('./sqlite-adapter');
 const log = require('./logger');
 
 // application_id do cabeçalho SQLite: 'SONI' (0x534F4E49). Bancos legados
@@ -222,9 +222,11 @@ function createStore(filename) {
         cancelPendingReminder: (guild, id) =>
             db.prepare(`UPDATE jobs SET status='cancelled',outcome='cancelled'
                 WHERE guild_id=? AND id=? AND status='pending' AND kind='reminder'`).run(guild, id),
+        // approval é opcional: normalizar undefined p/ NULL (Node 24 rejeita
+        // binding de undefined; 26 tratava como NULL silenciosamente).
         registerRolePanel: (g, c, m, r, approval) =>
             db.prepare('INSERT INTO role_panels (guild_id,channel_id,message_id,role_id,approval) VALUES (?,?,?,?,?)')
-                .run(g, c, m, r, approval),
+                .run(g, c, m, r, approval ?? null),
         suspendRolePanel: (g, m, approval) =>
             db.prepare('UPDATE role_panels SET approval=NULL WHERE guild_id=? AND message_id=? AND approval=?')
                 .run(g, m, approval),

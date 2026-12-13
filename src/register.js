@@ -3,6 +3,7 @@ const config = require('./core/config');
 const { loadCommands } = require('./core/loader');
 
 async function register() {
+    require('./core/runtime-policy').assertSupportedRuntime();
     const args = process.argv.slice(2);
     const [guildFlag, guildId, appFlag, applicationId] = args;
     if (args.length !== 4 || guildFlag !== '--guild' || appFlag !== '--app'
@@ -28,7 +29,10 @@ async function register() {
     console.info(`${commands.length} comandos disponíveis no servidor informado.`);
 }
 
-register().catch(() => {
-    console.error('Falha no registro. Confira token, aplicação, servidor e acesso do bot.');
+register().catch((error) => {
+    // Recusa de política de runtime tem causa acionável e deve ser exibida;
+    // as demais falhas externas seguem com a mensagem genérica histórica.
+    if (String(error?.message || '').includes('não é suportado')) console.error(error.message);
+    else console.error('Falha no registro. Confira token, aplicação, servidor e acesso do bot.');
     process.exitCode = 1;
 });

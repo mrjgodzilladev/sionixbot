@@ -278,3 +278,38 @@ completa de 50 cenários classificados — 11 executados PASS, 39 NOT_RUN
 honestos). Baseline de performance pré-engine registrada e re-medida após,
 sem regressão (código de produção intocado). Detalhes em
 `QA_ENGINE_REPORT.md`, `DISCORD_AUTOMATION_REPORT.md` e `SIMULATION_REPORT.md`.
+
+---
+
+## GOV-SIONIX-011 — QA Engine consolidado
+
+Suíte final: **138/138** unitários/integração (incl. contrato REST/Gateway
+offline, segurança do engine e testes avançados de produto) + **8/8 Playwright**.
+Cobertura final sobre esta suíte: **linhas 81,7% (3536/4328) · funções 78,4%
+(389/496)** (branches não produzidos pela ferramenta V8 crua). CI remota do
+commit `be8b8e9`: verde nos eventos push (49051972071) e PR (49051977200).
+Detalhes em `QA_ENGINE_REPORT.md`, `DISCORD_AUTOMATION_REPORT.md`,
+`SIMULATION_REPORT.md` e `BENCHMARK_REPORT.md`.
+
+
+---
+
+## GOV-SIONIX-013 — Compatibilidade, DATA_DIR, Doctor e distribuição
+
+Suíte final: **165 testes** (138 anteriores + DATA_DIR/Doctor/lembretes/
+harness) — verde no host (26.13.1, 165/165), em containers Node 22.18.0/
+22.24.0/24.0.0/24.24.0 sobre o código final (164 pass + 1 skip justificado de
+permissão sob root; 0 cancelled — contadores reproduzidos pelo V4),
+Playwright 8/8 no host.
+Matriz de compatibilidade detalhada em `NODE_COMPATIBILITY_REPORT.md`
+(comportamentos provados por probe: binding de undefined no 24.0.0,
+`--test-isolation` ausente em toda a 22.x, keepalive de harness).
+Cobertura recalculada (V8) após correção do merge entre snapshots de
+processos no `coverage-report.js` (dedupe de funções + máximo por span):
+**79,6% linhas (3845/4832) · 81,4% funções (402/494)** na suíte de 165 —
+comparável aos 81,7%/78,4% do GOV-011 (denominadores mudaram com código
+novo). Segregado (recomputado com agrupamento explícito): arquivos novos
+(doctor+adapter+runtime-policy) 59,4% linhas (240/404) / 94,7% funções
+(18/19); resto do `dist` (núcleo anterior + ampliados) 81,4% linhas
+(3605/4428) / 80,8% funções. Denominador = arquivos efetivamente carregados
+(74 dos 85 do dist) — comparável longitudinalmente, não absoluto.

@@ -9,8 +9,8 @@ Auditoria final independente: ver `FINAL_AUDIT_REPORT.md`.
 | --- | --- | --- |
 | Auditoria geral concluída | ✅ | Fases 0–4 com auditorias independentes por fase (`FINAL_AUDIT_REPORT.md`) |
 | Achados críticos/altos tratados | ✅ | Nenhum ALTO/CRÍTICO remanescente confirmado na auditoria final |
-| Testes de regressão aprovados | ✅ (local; engine GOV-010 ainda não commitado) | 119/119 unitários/integração + 8/8 Playwright |
-| Instalação limpa validada | ✅ | Pacote extraído em diretório isolado: `npm ci` (0 vulns) + build + 107/107 + demo HTTP 200 |
+| Testes de regressão aprovados | ✅ | 138/138 unitários/integração + 8/8 Playwright (commit `be8b8e9`) |
+| Instalação limpa validada | ✅ | Pacote extraído em diretório isolado: `npm ci` (0 vulns) + build + 138/138 + demo HTTP 200 |
 | Migrações comprovadas | ✅ | Matriz limpa/parcial/interrompida/legado/futura (migrações 5, 6 e 7) |
 | Backup e restauração comprovados | ✅ (local) | Identidade por era + integridade; truncado/symlink/foreign rejeitados em teste |
 | Distribuição local validada | ✅ | Tarball + manifesto SHA-256 reverificados (`DISTRIBUTION_REPORT.md`) |
@@ -36,3 +36,22 @@ A candidata está **aprovada localmente com ressalvas de governança**, com
 107/107 testes, instalação limpa validada a partir do pacote e nenhum risco
 ALTO/CRÍTICO aberto. Esta recomendação não autoriza commit, push, merge ou
 release — apenas registra o estado para a deliberação final.
+
+---
+
+## Atualização GOV-SIONIX-013/013C (2026-12-13, sobre `be8b8e9`)
+
+Esta seção sucede as contagens acima (válidas para `be8b8e9`):
+
+- Suíte: **165 testes** verdes no host e nas linhas Node suportadas
+  (22.18+/24.x/26.13.1+, matriz em `NODE_COMPATIBILITY_REPORT.md`).
+- Instalação de produção **validada localmente** (pacote com `dist/`,
+  `--omit=dev`, Doctor exit 0, demo 200) — artefato oficial exige origem
+  versionada pós-commit (gate G-18).
+- Persistência via `DATA_DIR` com guarda anti-banco-vazio; Doctor offline
+  somente-leitura concorrente-seguro; atualização segura documentada e
+  ensaiada (legado→candidata, rollback por backup verificado).
+- Critérios que **seguem abertos** (inalterados): SEC-HIST-01R, F1-RET-02/
+  exclusão, integração real Discord, Studio real, LICENSE na default,
+  Knowledge Center completo e autorização de publicação. Estado
+  individualizado em `RELEASE_GATE_MATRIX.md`.

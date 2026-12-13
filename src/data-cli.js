@@ -1,9 +1,10 @@
 const path = require('node:path');
-const { Database } = require('node:sqlite');
+const { Database } = require('./core/sqlite-adapter');
 const { copyDatabase, restoreDatabase } = require('./core/sqlite-backup');
 const { capacityReport } = require('./core/store');
 
 async function run() {
+    require('./core/runtime-policy').assertSupportedRuntime();
     const [action, input, output] = process.argv.slice(2);
     if (!input || !['backup', 'restore', 'report'].includes(action) || (action !== 'report' && !output)) {
         throw new Error('Uso: npm run data -- backup|restore ARQUIVO_ORIGEM ARQUIVO_NOVO | report ARQUIVO');

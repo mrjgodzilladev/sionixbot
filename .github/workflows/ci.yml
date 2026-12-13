@@ -10,20 +10,29 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Pisos validados (GOV-013): cada major suportada no seu mínimo exato testado.
+        node-version: ['22.18.0', '24.0.0', '26.13.1']
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 26.13.1
+          node-version: ${{ matrix.node-version }}
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm test
-      - run: npx --no-install playwright install --with-deps chromium
-      - run: npm run test:e2e
+      # E2E (Playwright) é concentrado na combinação de referência (custo x3 sem ganho de sinal).
+      - if: matrix.node-version == '26.13.1'
+        run: npx --no-install playwright install --with-deps chromium
+      - if: matrix.node-version == '26.13.1'
+        run: npm run test:e2e
       - run: npm run build
       - run: node --check web/studio.js
       - run: test -s web/index.html && test -s web/studio.css && test -s dist/web/server.js
-      - run: npm audit --audit-level=high
+      - if: matrix.node-version == '26.13.1'
+        run: npm audit --audit-level=high

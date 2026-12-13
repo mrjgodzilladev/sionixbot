@@ -1,5 +1,5 @@
 const fs = require('node:fs/promises');
-const { Database, backup } = require('node:sqlite');
+const { Database, backup } = require('./sqlite-adapter');
 const { APP_ID, schemaVersion } = require('./store');
 
 // Identidade mínima do backup: presença de tabela isolada NÃO basta.
