@@ -1,7 +1,9 @@
 # DISCORD_INTEGRATION_MATRIX — matriz executável da integração real (GOV-SIONIX-009)
 
-Status de todos os cenários: **NOT_RUN** (preparação concluída; execução aguarda
-autorização específica). Ambientes: Guild A (funcional) e Guild B (isolamento),
+Status atual (GOV-017D): **INT-01 PARTIAL, INT-02 PASS, INT-05 PASS,
+INT-41A PASS adaptado; demais NOT_RUN** (monoguild; INT-33…40 e INT-41B
+deferidos por decisão). Evidências em `GOV-SIONIX-017B-B1-REPORT.md` e
+`GOV-SIONIX-017B-B2-REPORT.md` (registros locais do mantenedor). Ambientes: Guild A (funcional) e Guild B (isolamento),
 conforme `DISCORD_TEST_ENVIRONMENT.md`. Cada cenário registra: ID, guild,
 pré-condições, permissões, ação, esperado, observado, evidência, status.
 

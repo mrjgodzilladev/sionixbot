@@ -310,3 +310,9 @@ containers `--network none` **22.18.0 e 24.17.0** (e 24.0.0 na rodada
 anterior) verdes com os mesmos 12 skips de ambiente nomeados; nenhuma
 conexão real, nenhum commit/push (aguardando autorização), baseline
 `455d8d0` preservada no remoto.
+
+**Publicação GOV-017C:** commit `0c493ea5976f35c4ce093aec17c496a848f204d3`, push
+normal para `feature/sionixbot-v2`; CI push 49163641343 e PR 49163647185
+**SUCCESS** nos três legs (com fases isoladas). Pacotes versionados de
+árvore limpa: produção `ad12dced…067d` (161 payloads, dirty=false), fonte
+`00865c23…4207`. `main` intocada (`be2bbf3…` conferido pós-push).

@@ -11,7 +11,7 @@
 | --- | --- |
 | Repositório | https://github.com/mrjgodzilladev/sionixbot (`origin`) |
 | Branch candidata | `feature/sionixbot-v2` |
-| Commit candidato publicado | `be8b8e9fce13c66e6af683b42e24b474864458d0` (local == remoto) |
+| Commit candidato publicado | `0c493ea5976f35c4ce093aec17c496a848f204d3` (local == remoto; ver adendo GOV-017D) |
 | Versão | `3.0.0` **candidata** (sem release; versão não alterada nesta iniciativa) |
 | Runtime | Node v26.13.1 / npm 12.2.3 (pinados em `package.json` engines + CI) |
 | Dependências diretas | `discord.js` 14.27.0 (lockfile), `dotenv` — nenhuma dependência nova foi adicionada em nenhuma fase |
@@ -285,3 +285,14 @@ cobertura 77,8% linhas (5321/6842) · 83,7% funções (492/588). Pacote
 experimental dirty regenerado (160 payloads) sem substituir os artefatos
 versionados do 016C. **Nenhum commit/push** (aguarda deliberação). Detalhes
 em `GOV-SIONIX-017A.md` (local).
+
+---
+
+## GOV-SIONIX-017AC — candidata consolidada (atualização local pós-push)
+
+Commit `e479499` na `feature/sionixbot-v2` (push normal), CI remota verde
+com isolamento inclusive no Playwright (push 49135433203 + PR 49135438786).
+Artefatos versionados de árvore limpa: produção SHA-256 `c75d3fe6…`
+(160 payloads, dirty=false), fonte `2daeeed7…`. Gates: 14 aprovados,
+2 condicionados, 4 pendentes (G-16 atendido na candidata). GOV-017B não
+iniciado; dependências em `GOV-SIONIX-017AC.md`.
