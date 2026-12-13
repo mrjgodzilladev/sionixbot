@@ -63,3 +63,14 @@ ensaio Docker (persistência através de recriação de container com volume);
 disco cheio refeito com tmpfs limitado (recusa + parcial removido, fonte
 íntegra). Rollback continua = conjunto completo via backup verificado
 (ver `SAFE_UPDATE_REPORT.md`).
+
+
+---
+
+## Adendo GOV-SIONIX-014
+
+`restore` agora exige exclusividade no diretório de destino (recusa
+SB-LOCK-001 sob instância ativa); backup online segue sem lock por desenho.
+Exclusão individual **não** remove dados de backups: restaurar cópia
+anterior reintroduz registros (demonstrado em teste) — procedimento de
+replanejamento pós-restore em `DATA_SUBJECT_ERASURE_REPORT.md`.

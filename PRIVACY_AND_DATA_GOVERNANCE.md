@@ -94,3 +94,17 @@ em selo. Nada aqui é parecer jurídico.
 - Resíduo conhecido: DB principal nasce com permissão default do processo
   (backups são 0600); em host compartilhado, tratar `data/` como segredo
   (Doctor Fase 1 aponta).
+
+
+---
+
+## Adendo GOV-SIONIX-014 — inventário fechado e exclusão experimental
+
+Inventário completado com payloads de jobs (`$.userId`), referências de
+moderador (closed_by/moderator_id) e outbox — `user_id` sozinho não basta.
+Planejador somente-leitura em produção (`npm run privacy:plan`, dry-run,
+SB-PRIVACY-001 para qualquer tentativa de aplicação); motor destrutivo
+apenas em `scripts/` para testes sintéticos, fora do pacote de produção.
+Detalhes e limites (backups reintroduzem, Discord externo intocado) em
+`DATA_SUBJECT_ERASURE_REPORT.md`. Proteção em repouso e criptografia:
+`DATA_STORAGE_SECURITY_REPORT.md`.

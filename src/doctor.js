@@ -13,6 +13,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { resolveDataDir, assessDataDir, statDbFile } = require('./core/data-dir');
+const { acquireInstanceLock, lockDbPath, classifyLockError } = require('./core/instance-lock');
 
 // Política de versões (fonte única em core/runtime-policy.js).
 const { supportedRuntime: inPolicy } = require('./core/runtime-policy');
@@ -65,7 +66,7 @@ function main() {
         let status = 'OK';
         if (!inPolicy(process.version)) {
             status = 'ERRO';
-            parts.push(`Node.js ${process.version} fora da faixa suportada (use 22.18+, 24.x ou 26.13.1+)`);
+            parts.push(`SB-RUNTIME-001 — Node.js ${process.version} fora da faixa suportada (use 22.18+, 24.x ou 26.13.1+)`);
         } else {
             parts.push(`Node.js ${process.version} compatível`);
         }
@@ -187,7 +188,20 @@ function main() {
         };
         const walBefore = statDbFile(targetDb + '-wal');
         const shmBefore = statDbFile(targetDb + '-shm');
-        if ((walBefore.exists && walBefore.size > 0) || shmBefore.exists) {
+        // Exclusividade cooperativa (GOV-014): se existe arquivo de lock,
+        // tentar detê-lo — ocupado = instância ativa (BLOQUEADO sem abrir);
+        // livre = adquirimos durante a leitura (liberado no fim).
+        let lockHandle = null;
+        let lockError = null;
+        if (fs.existsSync(lockDbPath(dataDir))) {
+            try { lockHandle = acquireInstanceLock(dataDir); } catch (error) { lockError = error; }
+        }
+        if (lockError) {
+            add(4, 'Banco SQLite', 'BLOQUEADO', `não foi possível verificar a exclusividade operacional (${classifyLockError(lockError)}): ${disp(lockError.message)}`, 'Confira permissões do diretório de dados e rode o Doctor de novo.');
+        } else if (fs.existsSync(lockDbPath(dataDir)) && !lockHandle) {
+            add(4, 'Banco SQLite', 'BLOQUEADO', 'outra instância está utilizando estes dados (SB-LOCK-001): inspeção de integridade recusada enquanto ela estiver ativa.', 'Encerre a outra instância corretamente e rode o Doctor de novo. Os demais checks não acessam o banco.');
+        } else if ((walBefore.exists && walBefore.size > 0) || shmBefore.exists) {
+            try { lockHandle?.release(); } catch { /* já liberado */ }
             add(4, 'Banco SQLite', 'BLOQUEADO', 'sinais de banco ativo ou encerramento não limpo detectados (WAL com conteúdo e/ou -shm presente): a leitura poderia não refletir um estado consistente.', 'Pare o bot e confirme que encerrou (sem -wal/-shm pendentes) e rode o Doctor de novo. Para inventário sem parar, use `npm run data -- report <arquivo>`.');
         } else {
             let db = null;
@@ -211,6 +225,7 @@ function main() {
                     const status = quick !== 'ok' || overLimit || version > schemaVersion ? 'ERRO' : 'OK';
                     const detail = [
                         quick === 'ok' ? 'quick_check ok no arquivo principal (WAL vazio/ausente, sem -shm, arquivo inalterado durante a leitura)' : `quick_check falhou (${quick})`,
+                        ...(lockHandle ? ['exclusividade operacional detida durante a leitura'] : ['sem arquivo de lock operacional (instalação nunca iniciada com a proteção ou anterior a ela)']),
                         `schema user_version=${version} (suportado até ${schemaVersion})`,
                         `application_id=${appId}`,
                         `tamanho lógico ${cap.bytes} bytes, ${cap.totalRows} linhas`,
@@ -224,6 +239,7 @@ function main() {
                 add(4, 'Banco SQLite', 'ERRO', `não foi possível ler o banco: ${disp(error.message)}`, 'Confira se o arquivo é um banco SQLite válido ou restaure um backup verificado.');
             } finally {
                 try { db?.close(); } catch { /* já fechado */ }
+                try { lockHandle?.release(); } catch { /* já liberado */ }
             }
         }
     }
@@ -296,7 +312,7 @@ function main() {
         if (exitCode === 0) console.log('Nenhum erro encontrado. (Avisos acima não impedem a inicialização.)');
         else if (exitCode === 1) console.log('Erros encontrados: corrija os itens marcados [ERRO] acima antes de iniciar o bot.');
         else console.log('Diagnóstico incompleto ([BLOQUEADO] acima): resolva o bloqueio e rode de novo.');
-        console.log('Nenhum arquivo foi alterado por este diagnóstico.');
+        console.log('Dados operacionais não foram alterados por este diagnóstico. (O arquivo de lock de coordenação pode ter sido adquirido e liberado só para leitura.)');
     }
     process.exitCode = exitCode;
 }

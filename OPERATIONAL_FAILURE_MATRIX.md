@@ -79,3 +79,18 @@
 controlado é **operacional** (perda de dados por hospedagem/atualização e
 confusão de diagnóstico), não corrupção interna — o núcleo (migração, lease,
 outbox, recusa honesta) comportou-se bem em todos os ensaios.
+
+
+---
+
+## Adendo GOV-SIONIX-014
+
+| ID | Falha | Mitigação nova |
+| --- | --- | --- |
+| F-46 | Segunda instância no mesmo DATA_DIR | Recusa SB-LOCK-001 pré-banco (lock SQLite dedicado); Doctor BLOQUEADO no check 4 |
+| F-47 | Restore/migração com bot rodando no destino | Restore recusa sob lock; migração só ocorre dentro do runtime já exclusivo |
+| F-48 | Relatório de suporte vazando segredo | Support Report por allowlist positiva + redação; testes com canários |
+| F-49 | Exclusão individual atingindo terceiros/guilds | Fora de escopo por desenho: dry-run escopado, motor só em fixtures, compartilhados retidos/anônimizados |
+
+F-17/F-26 rebaixados pelo lock (mesmo DATA_DIR; bancos distintos com mesmo
+token seguem fora do alcance — limitação documentada).

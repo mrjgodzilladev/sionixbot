@@ -313,3 +313,23 @@ novo). Segregado (recomputado com agrupamento explícito): arquivos novos
 (18/19); resto do `dist` (núcleo anterior + ampliados) 81,4% linhas
 (3605/4428) / 80,8% funções. Denominador = arquivos efetivamente carregados
 (74 dos 85 do dist) — comparável longitudinalmente, não absoluto.
+
+**Recálculo GOV-014 final (suíte de 194, pós-correções V4/014C):** total
+**77,8% linhas (4276/5498) · 82,3% funções (436/530)**. Segregado: arquivos
+novos 013+014 64,5%/94,0%; resto (núcleo+ampliados) 80,5%/81,0%. Doctor
+52,5% linhas (ramos de erro restantes); exclusividade (instance-lock) 87,4% linhas (90/103); privacy-plan
+86,1%; support 64,0% linhas (137/214) (indicadores comportamentais via spawn).
+
+
+---
+
+## GOV-SIONIX-014 — exclusividade, Doctor concorrente, Support Report e privacidade sintética
+
+Suíte: **183 testes** no host (165 + 6 single-instance com processos reais +
+4 support-report + 8 privacy-erasure). Destaques: escritor vivo bloqueando
+o Doctor por lock; SIGKILL liberando exclusividade; restore recusado sob
+lock com backup online funcionando; canários de segredo ausentes do Support
+Report (stdout/JSON/arquivo); exclusão sintética com isolamento entre
+guilds, preservação de terceiros, rollback transacional e reintrodução por
+restore demonstrada. Cobertura segregada recalculada ao final da etapa
+(ver `GOV-SIONIX-014.md`).

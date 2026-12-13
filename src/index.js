@@ -45,6 +45,7 @@ async function main() {
         },
         stopJobs: () => scheduler.parar(),
         closeStore: () => db.raw.close(),
+        releaseLock: () => db.instanceLock?.release(),
         drainTimeoutMs: 10_000,
     });
     let stopping = false;

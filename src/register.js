@@ -32,7 +32,7 @@ async function register() {
 register().catch((error) => {
     // Recusa de política de runtime tem causa acionável e deve ser exibida;
     // as demais falhas externas seguem com a mensagem genérica histórica.
-    if (String(error?.message || '').includes('não é suportado')) console.error(error.message);
+    if (String(error?.message || '').includes('não é suportado') || String(error?.message || '').includes('SB-LOCK-001')) console.error(error.message);
     else console.error('Falha no registro. Confira token, aplicação, servidor e acesso do bot.');
     process.exitCode = 1;
 });

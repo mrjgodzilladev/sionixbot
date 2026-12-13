@@ -1,6 +1,8 @@
 const fs = require('node:fs/promises');
+const path = require('node:path');
 const { Database, backup } = require('./sqlite-adapter');
 const { APP_ID, schemaVersion } = require('./store');
+const { LOCK_FILE } = require('./instance-lock');
 
 // Identidade mínima do backup: presença de tabela isolada NÃO basta.
 // Bancos versionados exigem o conjunto central atual; bancos legados
@@ -31,6 +33,18 @@ function assertIdentity(db) {
 
 async function copyDatabase(source, destination) {
     verify(source);
+    // O banco de lock é infraestrutura de coordenação: nunca é destino de backup.
+    if (path.basename(destination) === LOCK_FILE) {
+        throw new Error('Destino recusado: .sionix.lock.db é o arquivo de exclusividade operacional.');
+    }
+    // Destino via symlink é recusado MESMO se dangling ('wx' seguiria o link
+    // e criaria o alvo): backup nunca escreve através de link não solicitado.
+    try {
+        const st = await fs.lstat(destination);
+        if (st.isSymbolicLink()) throw new Error('Destino do backup é um link simbólico; escolha um caminho real.');
+    } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+    }
     const file = await fs.open(destination, 'wx', 0o600);
     try {
         await file.close();

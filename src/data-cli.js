@@ -1,3 +1,4 @@
+const fs = require('node:fs');
 const path = require('node:path');
 const { Database } = require('./core/sqlite-adapter');
 const { copyDatabase, restoreDatabase } = require('./core/sqlite-backup');
@@ -18,7 +19,21 @@ async function run() {
         }
         return;
     }
-    if (action === 'restore') return restoreDatabase(path.resolve(input), path.resolve(output));
+    if (action === 'restore') {
+        // Restore exige exclusividade (matriz operacional GOV-014): se o
+        // diretório de destino está em uso por uma instância, recusar antes
+        // de tocar em qualquer arquivo. Backup online NÃO exige lock.
+        const outPath = path.resolve(output);
+        const dir = path.dirname(outPath);
+        if (fs.existsSync(dir)) {
+            const { acquireInstanceLock, lockRefusalError } = require('./core/instance-lock');
+            const handle = acquireInstanceLock(dir);
+            if (!handle) throw lockRefusalError(dir);
+            try { return await restoreDatabase(path.resolve(input), outPath); }
+            finally { handle.release(); }
+        }
+        return restoreDatabase(path.resolve(input), outPath);
+    }
     const db = new Database(path.resolve(input), { readOnly: true });
     try {
         await copyDatabase(db, path.resolve(output));

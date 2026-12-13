@@ -54,16 +54,18 @@ async function drainInFlight(timeoutMs = 5000) {
  * @typedef {Object} ShutdownOptions
  * @property {() => (Promise<void>|void)} [stopJobs] Para o agendador e drena jobs.
  * @property {() => (Promise<void>|void)} [destroyClient] Para Studio/Discord.
- * @property {() => void} [closeStore] Fecha o SQLite (sempre por último).
+ * @property {() => void} [closeStore] Fecha o SQLite (penúltimo).
+ * @property {() => void} [releaseLock] Libera a exclusividade operacional (sempre por último, após o store).
  * @property {number} [drainTimeoutMs] Limite da drenagem de jobs/operações.
  */
 
 // Ordem segura de encerramento:
 // 1) parar o agendador e drenar tarefas em andamento (com limite de tempo);
 // 2) destruir o cliente Discord (o Studio é parado dentro de destroyClient);
-// 3) fechar o SQLite por último, sempre, mesmo se algo falhar antes.
+// 3) fechar o SQLite;
+// 4) liberar a exclusão operacional por último (nunca antes dos dependentes).
 /** @param {ShutdownOptions} options */
-function createShutdown({ destroyClient, stopJobs, closeStore, drainTimeoutMs = 10_000 }) {
+function createShutdown({ destroyClient, stopJobs, closeStore, releaseLock, drainTimeoutMs = 10_000 }) {
     let shutdown;
     return function stop() {
         state.stopping = true;
@@ -106,6 +108,11 @@ function createShutdown({ destroyClient, stopJobs, closeStore, drainTimeoutMs = 
             } finally {
                 try {
                     if (closeStore) closeStore();
+                } catch (error) {
+                    remember(error);
+                }
+                try {
+                    if (releaseLock) releaseLock();
                 } catch (error) {
                     remember(error);
                 }

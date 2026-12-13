@@ -71,3 +71,14 @@ leitura, descarta tudo como BLOQUEADO. WAL vazio/ausente **não** prova
 inatividade — é melhor-esforço honesto até a trava single-instance do
 GOV-014 provar exclusividade. Testes: `-shm` presente e escritor vivo em
 processo filho real (insert contínuo) → BLOQUEADO, banco intocado pelo Doctor.
+
+
+---
+
+## Adendo GOV-SIONIX-014 — exclusividade integrada
+
+Com arquivo de lock presente, o Doctor adquire a exclusividade durante o
+check 4 (ocupado = BLOQUEADO SB-LOCK-001; livre = detém, lê com fingerprint
+e libera). Sem arquivo de lock, mantém sinais+fingerprint e declara a
+limitação no detalhe. Escritor externo não cooperativo continua coberto
+pelos sinais, sem garantia absoluta (ver `SINGLE_INSTANCE_REPORT.md`).

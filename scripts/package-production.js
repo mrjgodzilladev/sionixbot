@@ -55,7 +55,7 @@ function main() {
     copy('dist');
     copy('web');
     for (const f of ['package-lock.json', '.env.example', 'config.example.json', 'LICENSE', 'README.md', 'MIGRATION_GUIDE.md', 'CONTRIBUTING.md']) copy(f);
-    for (const f of ['docs/migracao.md', 'docs/permissoes.md', 'docs/configuracao.md', 'docs/privacidade.md', 'docs/retencao.md', 'docs/dashboard.md', 'docs/autenticacao.md', 'docs/arquitetura.md', 'docs/validacao.md', 'docs/IMPLEMENTATION-STATUS.md']) copy(f);
+    for (const f of ['docs/migracao.md', 'docs/permissoes.md', 'docs/configuracao.md', 'docs/privacidade.md', 'docs/retencao.md', 'docs/dashboard.md', 'docs/autenticacao.md', 'docs/arquitetura.md', 'docs/validacao.md', 'docs/IMPLEMENTATION-STATUS.md', 'docs/erros-operacionais.md', 'docs/incidentes.md']) copy(f);
     if (fs.existsSync(path.join(ROOT, 'docs/hospedagem.md'))) copy('docs/hospedagem.md');
 
     // --- manifesto de produção: sem prestart/build (nada de TypeScript) ---
@@ -67,6 +67,8 @@ function main() {
             start: 'node dist/index.js',
             demo: 'node dist/web/demo.js',
             doctor: 'node dist/doctor.js',
+            'support:report': 'node dist/support-report.js',
+            'privacy:plan': 'node dist/privacy-plan.js',
             data: 'node dist/data-cli.js',
             'commands:register': 'node dist/register.js',
         },

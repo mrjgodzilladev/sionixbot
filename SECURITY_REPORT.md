@@ -267,3 +267,15 @@ encerramento de A1 e dos médios, **sem riscos ALTOS remanescentes**.
 - Pacote de produção: allowlist com aborto se `.env`/DB/WAL/outbox passarem;
   nenhum segredo arquivado nos ensaios (tokens sintéticos descartáveis).
 - Sem dependências novas. SEC-HIST-01R e F1-RET-02 inalterados.
+
+
+---
+
+## Adendo GOV-SIONIX-014
+
+Exclusividade operacional (lock SQLite dedicado, sem dependência nova);
+permissões 0600 no arquivo do banco no boot (POSIX, só o próprio arquivo);
+Support Report por allowlist com testes de canário; planejador de privacidade
+somente-leitura (motor destrutivo fora do pacote, SB-PRIVACY-001); inventário
+de proteção em repouso e avaliação de criptografia em
+`DATA_STORAGE_SECURITY_REPORT.md` (sem SQLCipher/dependência nova).

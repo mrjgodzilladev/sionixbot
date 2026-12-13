@@ -55,3 +55,30 @@ Esta seção sucede as contagens acima (válidas para `be8b8e9`):
   exclusão, integração real Discord, Studio real, LICENSE na default,
   Knowledge Center completo e autorização de publicação. Estado
   individualizado em `RELEASE_GATE_MATRIX.md`.
+
+
+---
+
+## Atualização GOV-SIONIX-014 (local, não publicado)
+
+Confiabilidade operacional adicionada sem publicação: exclusividade
+single-instance validada com processos reais, Doctor concorrente-seguro,
+Support Report por allowlist, inventário de privacidade fechado e
+ferramenta de exclusão **experimental bloqueada para produção** (dry-run
+em produção; aplicação só em fixtures sintéticas de teste). Os critérios
+externos anteriores (SEC-HIST-01R, F1-RET-02/exclusão, integração real,
+Studio real, LICENSE na default, Knowledge Center, autorização) seguem
+abertos — ver `RELEASE_GATE_MATRIX.md` e `GOV-SIONIX-014.md`.
+
+---
+
+## Atualização GOV-SIONIX-014/014C (2026-12-13)
+
+Confiabilidade operacional consolidada na candidata (sem release): exclusividade
+single-instance validada nos ambientes ensaiados, Doctor concorrente-seguro,
+Support Report por allowlist, planejador de privacidade dry-run em produção
+com motor destrutivo confinado a fixtures sintéticas de teste (aplicação
+produtiva bloqueada), catálogo de erros e guia de incidentes. Suíte 194
+testes; cobertura 77,8% linhas · 82,3% funções (segregada no QA_REPORT).
+Seguem abertos: SEC-HIST-01R, F1-RET-02/exclusão produtiva, integração real,
+Studio real, LICENSE na default, Knowledge Center e autorização de publicar.

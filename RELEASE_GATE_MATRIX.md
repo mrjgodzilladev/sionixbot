@@ -6,10 +6,10 @@ promessa. Nenhum item abaixo autoriza release por si só.
 | # | Critério | Status | Evidência/onde |
 | --- | --- | --- | --- |
 | G-01 | Suíte automatizada verde no commit exato | ✅ | 138/138 (E-01) + Playwright 8/8 |
-| G-02 | CI remota verde (push+PR) | ✅ **no commit público**; ❌ para o diff GOV-013 (não publicado — matriz CI só preparada localmente) | runs 49051972071/49051977200 (be8b8e9) |
+| G-02 | CI remota verde (push+PR) | ✅ **7c0b26a**: runs 49060865894 (push) + 49060870814 (PR) SUCCESS, matriz 22.18.0/24.0.0/26.13.1 | headSha conferido nos dois eventos |
 | G-03 | `npm audit` sem high+ | ✅ | CI + local |
 | G-04 | Instalação limpa dev (ci c/ devDeps + build + testes) | ✅ | Pacote 159 arq. revalidado |
-| G-05 | Instalação limpa **de produção** (sem devDeps) | ✅ **local GOV-013** (103 payloads c/ `dist/`; tsc ausente; doctor/data-cli/demo OK) | `PRODUCTION_DISTRIBUTION_REPORT.md`; origem ainda não versionada (ver G-18) |
+| G-05 | Instalação limpa **de produção** (sem devDeps) | ✅ local + versionado (109 payloads c/ `dist/`; tsc ausente; doctor/data-cli/demo OK) | `PRODUCTION_DISTRIBUTION_REPORT.md` |
 | G-06 | Matriz Node publicada/valida (22/24/26 por major, pisos testados) | ✅ **local GOV-013** (22.18.0/24.0.0/26.13.1 + patches; engines por faixa) | `NODE_COMPATIBILITY_REPORT.md`; CI remota do diff: NOT_RUN (G-02) |
 | G-07 | Persistência documentada por tipo de host (volume/efêmero) | ✅ **local GOV-013** (`DATA_DIR` + guarda + `docs/hospedagem.md`; Docker ensaiado; Discloud segue **não suportada**) | `DATA_DIRECTORY_REPORT.md` |
 | G-08 | Migração 2.1.0→release ensaiada c/ contagens | ✅ (motor) | E-02 (evidência arquivada) + suíte; processo assistido = Fase 2 |
@@ -22,7 +22,7 @@ promessa. Nenhum item abaixo autoriza release por si só.
 | G-15 | SEC-HIST-01R: purge antes do estável, ou aceite formal (suficiente p/ beta controlado) | ⚠️ P1 | Mantenedor/GitHub Support; blobs = WAL/SHM de teste, sem credenciais (SECURITY.md) |
 | G-16 | Procedimento de exclusão do operador publicado **e executável** (manual assistido vale p/ estável; ferramenta própria = Fase 4, sob autorização) | ❌ P0-7 p/ estável | Hoje só diretriz (docs/retencao.md); dever de apagar do Discord Terms §5b |
 | G-17 | Knowledge Center mínimo (instalar/host/update/backup/desinstalar) | ❌ | Fase 5 (acervo atual parcial) |
-| G-18 | Artefato c/ checksums (+SBOM) | ⚠️ **local experimental** (SHA256SUMS+SBOM gerados e verificados; **sem origem versionada** — não fecha o gate) | `PRODUCTION_DISTRIBUTION_REPORT.md` |
+| G-18 | Artefato c/ checksums (+SBOM) | ⚠️ **versionado local** (`7c0b26a`, dirty=false, SHA `9be1e028…`, SBOM+checksums verificados; **publicação não autorizada** — gate não fecha sem ela) | `GOV-SIONIX-013C.md` |
 | G-19 | Auditoria independente da rodada | ✅ GOV-013: V4 **aprovado com ressalvas** (M1–M6 corrigidos) | `GOV-SIONIX-013.md`; re-auditar o diff de release futuro |
 | G-20 | Decisão explícita de publicação do mantenedor | ❌ | GOV-012 não a concede |
 
@@ -40,3 +40,22 @@ GOV-013** (compatibilidade Node, DATA_DIR, Doctor, pacote de produção,
 Safe Update documentado/ensaiado). Nenhum gate foi facilitado: G-12/G-13
 (reais), G-14/G-15/G-16/G-17/G-20 seguem abertos; G-18 permanece ⚠️ até
 haver origem versionada e autorização de publicação.
+
+
+## Pós-consolidação GOV-SIONIX-013C
+
+Commit `7c0b26a` publicado na branch candidata com CI verde nos dois
+eventos. Contagem: **12 aprovados** (G-01…G-11, G-19), **2 condicionados**
+(G-15, G-18), **6 pendentes** (G-12, G-13, G-14, G-16, G-17, G-20).
+Detalhes em `GOV-SIONIX-013C.md` (local).
+
+
+---
+
+## Atualização GOV-SIONIX-014 (local, não publicado)
+
+G-16 ganha corpo experimental (planejador dry-run + motor sintético
+validados), mas **permanece aberto por definição**: procedimento executável
+em produção não existe nesta versão (SB-PRIVACY-001). G-02 do diff local:
+CI remota NOT_RUN até autorização de push (a verde de `7c0b26a` cobre só
+aquele commit). Demais estados inalterados.

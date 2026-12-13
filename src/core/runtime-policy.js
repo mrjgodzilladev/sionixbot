@@ -18,7 +18,7 @@ function supportedRuntime(version = process.version) {
 function assertSupportedRuntime(version = process.version) {
     if (!supportedRuntime(version)) {
         throw new Error(
-            `Node.js ${version} não é suportado pelo SionixBot. Use 22.18+, 24.x ou 26.13.1+ (veja README). Nada foi iniciado.`,
+            `SB-RUNTIME-001 — Node.js ${version} não é suportado pelo SionixBot. Use 22.18+, 24.x ou 26.13.1+ (veja README). Nada foi iniciado.`,
         );
     }
 }

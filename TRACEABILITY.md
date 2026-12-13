@@ -90,3 +90,18 @@ Notas de escopo preservadas:
 | Safe Update | `MIGRATION_GUIDE.md` (canônico), `docs/migracao.md` (ponteiro) | ensaio legado→pacote + falhas injetadas | `SAFE_UPDATE_REPORT.md` |
 | Docker/hospedagem | `docker/Dockerfile`, `.dockerignore`, `docs/hospedagem.md` | build podman + recriação de container | `DATA_DIRECTORY_REPORT.md` |
 | CI matriz | `.github/workflows/ci.yml` (local) | — (remota NOT_RUN p/ diff novo) | `NODE_COMPATIBILITY_REPORT.md` |
+
+
+---
+
+## GOV-SIONIX-014 — rastreabilidade
+
+| Entrega | Código | Testes | Relatório |
+| --- | --- | --- | --- |
+| Single-instance | `src/core/instance-lock.js`, `database.js`, `lifecycle.js`, `index.js`, `data-cli.js` | `test/single-instance.test.js` | `SINGLE_INSTANCE_REPORT.md` |
+| Doctor concorrente | `src/doctor.js` (check 4 v2) | `test/doctor.test.js` | `DOCTOR_REPORT.md` |
+| Support Report | `src/support-report.js` | `test/support-report.test.js` | `SUPPORT_REPORT_DESIGN.md` |
+| Catálogo de erros | `docs/erros-operacionais.md` + prefixos SB-LOCK/RUNTIME | suíte (mensagens) | idem |
+| Planejamento de privacidade (dry-run) | `src/core/privacy-plan.js`, `src/privacy-plan.js` | `test/privacy-erasure.test.js` | `DATA_SUBJECT_ERASURE_REPORT.md` |
+| Motor de aplicação (só teste) | `scripts/privacy-erasure-apply.js` (fora do pacote) | idem | idem |
+| Incidentes | `docs/incidentes.md` | — (documento) | idem |

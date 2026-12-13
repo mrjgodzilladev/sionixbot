@@ -157,3 +157,20 @@ não benchmarks controlados: neste ambiente, RSS ocioso ≈70 MB, banco novo
 Pacote de produção: 103 payloads / 106.454 bytes (vs. candidato dev
 159 arq. / 186.983 bytes). Nenhuma regressão atribuível; metas de memória
 seguem referência aspiracional, não garantia.
+
+
+---
+
+## Adendo GOV-SIONIX-014 — custo das novas proteções
+
+| Medição | Valor (mediana) |
+| --- | --- |
+| Aquisição+liberação do lock | ≈0,10 ms |
+| Doctor (processo) | ≈37 ms |
+| Support Report (inclui Doctor subprocesso) | ≈75 ms |
+| Startup do núcleo (3 reps) | 3,66 ms |
+| Fila 500 jobs | 64,5 ms |
+| RSS inicial | ≈69,4 MB |
+
+Nenhum serviço residente novo; lock é bloqueio do kernel mantido pela
+conexão já existente do processo. Equivalentes às referências anteriores.

@@ -166,7 +166,32 @@ Trabalho local sobre `be8b8e9` (sem commit/push). Principais resultados:
 - **Pacote de produção:** 103 payloads / ~106 KB, `dist/` pré-compilado,
   SHA256SUMS + SBOM + PACKAGE_INFO (experimental, origem não versionada);
   instalação `--omit=dev` validada de ponta a ponta.
-- **Suíte/cobertura:** 165 testes; cobertura agregada recalculada
-  79,6% linhas / 81,4% funções (merge V8 corrigido; ver QA_REPORT).
+- **Suíte/cobertura:** 194 testes; cobertura agregada recalculada
+  77,8% linhas / 82,3% funções (merge V8 corrigido; ver QA_REPORT).
 - Pendências inalteradas: SEC-HIST-01R, F1-RET-02 (sem exclusão), integração
   real NOT_RUN, beta adiado, Codex não verificado.
+
+
+---
+
+## GOV-SIONIX-013C — consolidação publicada (atualização local pós-push)
+
+Commit `7c0b26a` na `feature/sionixbot-v2` (push normal), CI remota verde
+(push 49060865894 + PR 49060870814, matriz Node). Artefatos versionados
+locais regenerados de árvore limpa (produção: 109 payloads, SHA-256
+`9be1e028…`; fonte: 235 entradas, SHA-256 `7083bfa5…`). Gates: 12 aprovados,
+2 condicionados, 6 pendentes. Registro completo em `GOV-SIONIX-013C.md`.
+Nenhum commit adicional foi feito só para registrar estes números.
+
+
+---
+
+## GOV-SIONIX-014 — Operational Reliability, Security & Privacy (local)
+
+Sobre `7c0b26a` (sem novo commit nesta etapa): lock single-instance via
+SQLite dedicado (SB-LOCK-001), Doctor integrado à exclusividade, Support
+Report (`npm run support:report`), catálogo `docs/erros-operacionais.md`,
+planejador de exclusão dry-run + motor sintético fora do pacote
+(SB-PRIVACY-001), guia de incidentes. Suíte local: 183 testes.
+Pendências inalteradas: SEC-HIST-01R, F1-RET-02/P0-7 (produção), integração
+real NOT_RUN, beta adiado.
