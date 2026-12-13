@@ -64,5 +64,14 @@ try {
     }
 } catch { /* permissão é defesa adicional; o diretório 0700 continua a barreira principal */ }
 store.instanceLock = instanceLock;
+// Outbox compartilhada entre instalações independentes mistura auditorias e
+// pode replayar linhas na instalação errada: avisar quando ela mora fora
+// do DATA_DIR efetivo (a precedência de AUDIT_OUTBOX_PATH segue intacta).
+if (process.env.AUDIT_OUTBOX_PATH) {
+    const outboxDir = path.resolve(path.dirname(process.env.AUDIT_OUTBOX_PATH));
+    if (outboxDir !== path.resolve(dataDir)) {
+        log.warn(`AUDIT_OUTBOX_PATH (${outboxDir}) está fora do DATA_DIR (${dataDir}): instalações independentes devem usar um outbox próprio cada uma.`);
+    }
+}
 module.exports = store;
 log.info('Banco de dados conectado com sucesso! 🗄️');

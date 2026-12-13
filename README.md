@@ -1,77 +1,63 @@
- <div align="center">
+<div align="center">
 
-# 🌀 SionixBot — Community Management Core
+# 🌀 SionixBot — Community Operations Studio
 
-**O bot de Discord open-source para quem nunca programou na vida.**
+**Um bot de Discord open-source e auto-hospedado para cuidar da sua comunidade — pensado para quem nunca programou.**
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-3.0.0-blue.svg)](#)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green.svg)](./LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-v26-brightgreen.svg)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-22.18%2B_%7C_24_%7C_26.13.1%2B-brightgreen.svg)](https://nodejs.org/)
 
 </div>
 
----
+Todo mundo merece ter um bot próprio no Discord. O SionixBot nasceu dessa ideia: moderação, tickets, sorteios e organização de comunidade num projeto leve, em português brasileiro, que você instala e mantém nos seus próprios servidores — sem depender de serviço pago nem saber programar.
 
-## E aí, beleza? 👋
+## O que ele faz
 
-O **SionixBot** nasceu de uma ideia simples: **todo mundo merece ter um bot próprio no Discord.**
+- **Atendimento:** tickets privados com painel por botão e política única de fechamento (dono ou equipe de suporte).
+- **Moderação:** avisos, ban/softban/tempban com confirmação honesta (inclusive quando a rede falha no meio), histórico e estatísticas.
+- **Comunidade:** sorteios, enquetes, sugestões, lembretes por DM, AFK e boas-vindas.
+- **Organização:** cargos por botão com aprovação, lock de canal que preserva permissões, modo lento, configuração por servidor com `/setup` e diagnóstico pelo `/status`.
+- **Studio (opcional):** painel web em loopback com a mesma autorização do bot — desligado por padrão, nada muda sem ele.
 
-Muita gente quer um bot com moderação, tickets, sorteios e várias outras coisas, mas não sabe programar ou não tem dinheiro para contratar alguém.
+## O que ele não faz
 
-Foi pensando nisso que comecei a desenvolver o SionixBot. A ideia é deixar tudo mais fácil, até para quem nunca escreveu uma linha de código.
+Não é um serviço pronto para usar sem instalar; não coleta o conteúdo das suas mensagens (transcrições e leitura de apagadas ficam desligadas); não promete suporte 24/7, SLA ou certificação empresarial; e não substitui sistemas profissionais de atendimento com equipes grandes e obrigações formais. Os limites estão nos guias — sem letra miúda escondida.
 
-Quero que você consiga baixar o projeto, configurar seu bot e colocar ele para funcionar sem precisar quebrar a cabeça com um monte de código complicado.
+## Comece aqui
 
-## ✨ O que ele faz?
+**Para quem nunca programou** (30–40 min, com calma):
 
-- Moderação com ban, kick, timeout, tempban, avisos e histórico.
-- Atendimento privado com tickets e painel de cargos por botão.
-- Sorteios, sugestões, enquetes, lembretes por DM, AFK e boas-vindas.
-- Configuração por servidor com `/setup` e diagnóstico pelo `/config ver`.
+1. Instale o Node.js (22.18+, 24.x ou 26.13.1+ — recomendado: 26). Confira com `node -v`.
+2. Baixe o **pacote de produção** e rode `npm ci --omit=dev --ignore-scripts` (quem clona o código roda `npm ci --ignore-scripts`).
+3. Crie a aplicação no [Developer Portal](https://discord.com/developers/applications) (token e IDs — [guia ilustrado em texto](./docs/inicio/02-guia-discord.md)).
+4. Copie `.env.example` para `.env` e preencha `DISCORD_TOKEN`, `DISCORD_APPLICATION_ID` e `GUILD_ID`. O token é segredo: não compartilhe.
+5. `npm run doctor` — diagnóstico offline que confere tudo sem alterar nada.
+6. Registre os comandos: `npm run commands:register -- --guild ID_DO_SERVIDOR --app ID_DA_APLICACAO`.
+7. `npm start` → no Discord, `/setup` → teste `/ping` → faça o primeiro backup.
 
-## 🚀 Bora rodar?
+> **Estado da versão:** a `3.0.0` é uma **candidata em desenvolvimento** na branch `feature/sionixbot-v2` — ainda não há release publicada. A última versão histórica é a `2.1.0` (legada; o `LEIA-ME.txt` é o guia dela). Para instalar a candidata, siga este README e o Knowledge Center.
 
-1. Instale o Node.js **22.18+, 24.x ou 26.13.1+** (recomendado: **26**, a versão de referência). Confira com `node -v`. Se o `npm run doctor` (passo 6) acusar o ambiente, ele explica o que ajustar — ele não muda nada no seu disco.
-2. Extraia o ZIP desta versão e abra um terminal na pasta. Quem usa o **pacote de produção** (já compilado) roda `npm ci --omit=dev --ignore-scripts`; quem clona o código-fonte roda `npm ci --ignore-scripts` (instala também as ferramentas de desenvolvimento).
-3. Crie uma aplicação no Discord Developer Portal. Em **Bot**, obtenha o token. Em **OAuth2**, autorize a aplicação no seu servidor com os escopos `bot` e `applications.commands` e as permissões dos módulos escolhidos.
-4. Copie `.env.example` para `.env`. Preencha `DISCORD_TOKEN`, `DISCORD_APPLICATION_ID` e `GUILD_ID`. Guarde o token só no arquivo privado.
-5. Registre os comandos com `npm run commands:register -- --guild ID_DO_SERVIDOR --app ID_DA_APLICACAO`. Use os mesmos IDs do `.env`. (Sem este passo, o `/` não lista os comandos no servidor.)
-6. Rode `npm run doctor` para conferir ambiente, configuração e banco (somente leitura). Se estiver tudo certo, rode `npm start`. No Discord, abra `/setup` e configure os módulos que seu servidor vai usar.
+## Knowledge Center
 
-Para uma instalação contínua, mantenha uma única instância do processo com os dados em disco/volume persistente. Por padrão eles ficam em `data/`; defina `DATA_DIR` no `.env` para outro caminho (com banco no caminho padrão, o bot recusa iniciar se um `DATA_DIR` errado esconder seus dados). Use `Ctrl+C` ou SIGTERM para desligar antes de atualizar. Por plataforma (VPS, Docker, SquareCloud...), veja [Hospedagem](./docs/hospedagem.md); para atualizar/recuperar, [Migração e recuperação](./MIGRATION_GUIDE.md).
+Documentação completa em Markdown, por nível:
 
-> **Estado da versão:** o `3.0.0` é uma **candidata em desenvolvimento ativo** — ainda não há release publicada dela. A última versão histórica estável é a `2.1.0` (legada; o `LEIA-ME.txt` é o guia histórico daquela versão, com correções pontuais de segurança — para instalar/configurar a 3.0.0, siga este README).
+- **Comece aqui:** [do zero](./docs/inicio/01-comecar-do-zero.md) · [guia do Discord](./docs/inicio/02-guia-discord.md) · [glossário](./docs/inicio/glossario.md)
+- **Instalação:** [pacote de produção](./docs/instalacao/pacote-de-producao.md) · [código-fonte](./docs/instalacao/codigo-fonte.md) · [Docker](./docs/instalacao/docker.md) · [Linux/VPS](./docs/instalacao/linux-vps.md) · [hospedagens](./docs/hospedagem.md)
+- **Uso:** [referência de comandos](./docs/comandos/referencia.md) · [tutoriais por objetivo](./docs/comandos/tutoriais.md) · [manual do Studio](./docs/studio/manual.md)
+- **Operação:** [atualizar sem perder dados](./MIGRATION_GUIDE.md) · [backup e recuperação](./docs/manutencao/backup-e-recuperacao.md) · [Doctor](./docs/manutencao/doctor.md) · [Support Report](./docs/manutencao/support-report.md) · [exclusividade](./docs/manutencao/exclusividade-lock.md)
+- **Segurança e privacidade:** [prevenção](./docs/seguranca/prevencao.md) · [incidentes](./docs/incidentes.md) · [seus dados](./docs/privacidade/dados-pessoais.md) · [catálogo de erros](./docs/erros-operacionais.md)
+- **Ajuda:** [FAQ](./docs/suporte/faq.md) · [como pedir ajuda](./docs/suporte/como-pedir-ajuda.md) · [avaliação para empresas](./docs/empresas/avaliacao.md)
+- **Índice completo:** [Knowledge Center](./docs/README.md)
 
-## 🧭 Por onde começar
+## Para quem desenvolvedor
 
-- **Primeira vez instalando:** siga os passos acima e termine com `/setup` no Discord. Sem pressa: o bot funciona só com o essencial.
-- **Administrando uma comunidade:** `/config ver` mostra o estado atual; `/status` mostra a saúde (só para você); guias em [Permissões](./docs/permissoes.md) e [Configuração](./docs/configuracao.md).
-- **Desenvolvendo:** [Arquitetura](./docs/arquitetura.md), [Validação local](./docs/validacao.md) e os scripts `npm test`, `npm run benchmark`, `scripts/coverage-report.js`.
-- **Contribuindo:** [CONTRIBUTING.md](./CONTRIBUTING.md) — testes sempre com dados fictícios.
+- Arquitetura, testes e QA Engine (offline): [Desenvolvimento](./docs/desenvolvimento/desenvolvimento.md) · [Testes e QA](./docs/desenvolvimento/testes-qa.md)
+- Contribuindo: [CONTRIBUTING.md](./CONTRIBUTING.md) — sempre com dados fictícios e sem credenciais reais.
+- Mudanças por versão: [CHANGELOG](./CHANGELOG.md). Estado de prontidão e gates: `RELEASE_GATE_MATRIX.md` no repositório.
 
-- [Permissões e intents](./docs/permissoes.md)
-- [Configuração](./docs/configuracao.md)
-- [Migração de 2.1.0 e recuperação](./MIGRATION_GUIDE.md)
-- [Hospedagem por ambiente](./docs/hospedagem.md)
-- [Arquitetura](./docs/arquitetura.md)
-- [Validação local](./docs/validacao.md)
-- [Discord Developer Portal](https://discord.com/developers/applications)
+## Licença
 
-## 🤝 Quer ajudar?
-
-O SionixBot é open-source, então você também pode fazer parte do projeto!
-
-Encontrou um bug? Tem uma ideia legal? Quer melhorar alguma coisa?
-
-Você pode abrir uma *issue* para relatar um problema ou sugerir uma funcionalidade. Se quiser colocar a mão no código, também pode enviar um Pull Request.
-
-Toda contribuição que ajude o projeto a melhorar é bem-vinda. 💙
-
-## 📜 Licença
-
-O SionixBot é distribuído sob a licença **MIT**.
-
-Consulte o arquivo [`LICENSE`](./LICENSE) para conhecer os termos de uso e distribuição.
+MIT — veja [LICENSE](./LICENSE).
 
 ---
 
@@ -79,12 +65,6 @@ Consulte o arquivo [`LICENSE`](./LICENSE) para conhecer os termos de uso e distr
 
 Feito com 💙 e muito café por **MrJGodzilla**.
 
-*Um projeto feito para aprender, compartilhar e facilitar a vida de quem quer ter seu próprio bot.*
+*Fazer o necessário, fazer bem feito e consumir o mínimo de recursos possível.*
 
 </div>
-
-## Community Operations Studio V2
-
-Execute `npm ci --ignore-scripts` e `npm run demo` para explorar o Studio com registros fictícios em `http://127.0.0.1:3840`. O bot continua com `npm start`, com o Studio desativado por padrão. Para usar o painel com o bot, consulte a [dashboard](docs/dashboard.md) e o [OAuth](docs/autenticacao.md).
-
-A V2 local inclui revisão manual de tempbans e exige recriar painéis de cargos legados para aprovar seus acessos. Confira [migração](docs/migracao.md), [matriz de módulos](docs/dashboard.md) e [estado da entrega](docs/IMPLEMENTATION-STATUS.md).

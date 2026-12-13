@@ -1,0 +1,48 @@
+# Glossário
+
+- **API** — a interface que programas usam para conversar (ex.: a API do Discord entrega mensagens e permite agir no servidor).
+- **Application ID** — número público que identifica sua aplicação no Discord. Vai no `.env`, não é segredo.
+- **Backup** — cópia guardada para recuperar em caso de erro. Backup bom é o que foi **testado** (restore verificado).
+- **Build** — etapa que compila o código-fonte em arquivos prontos para rodar (`dist/`). O pacote de produção já vem compilado.
+- **Cache** — memória temporária de curto prazo (ex.: lista recente de membros). O bot limita caches de propósito para economizar RAM.
+- **CLI** — programa de terminal (você digita comandos). Ex.: `npm run data`.
+- **Container** — pacote isolado com programa + dependências rodando num ambiente controlado (Docker/Podman).
+- **DATA_DIR** — pasta persistente dos dados do bot (banco + outbox). Configurável no `.env`.
+- **Dependência** — pacote externo que o projeto usa (ex.: discord.js). `npm ci` instala exatamente as versões do lockfile.
+- **Discord Gateway** — conexão contínua por WebSocket pela qual o bot recebe eventos em tempo real.
+- **Doctor** — `npm run doctor`: diagnóstico offline que confere ambiente/configuração/banco sem alterar nada.
+- **Egress** — saída de rede (do seu servidor para a internet). Bots precisam de egress para o Discord; ferramentas de teste rodam sem ele.
+- **Endpoint** — endereço de uma operação da API (ex.: `GET /users/@me`).
+- **Fixture** — dado sintético controlado usado em testes (nunca dado real).
+- **Guild** — um servidor do Discord (a comunidade inteira). O bot guarda configurações separadas por guild.
+- **Hash** — impressão digital de um arquivo (SHA-256). Serve para conferir integridade, não é senha.
+- **Intent** — interruptor no Portal que libera tipos de eventos/dados do Gateway (ex.: conteúdo de mensagens).
+- **Job** — tarefa agendada e persistida (lembrete, fim de sorteio, expiração de tempban) que sobrevive a reinícios.
+- **Lock (exclusividade)** — garantia de uma única instância por conjunto de dados; impede duas cópias do bot ao mesmo tempo (`SB-LOCK-001`).
+- **LTS** — versão do Node.js com suporte prolongado (recomendada para produção): linhas 22, 24 e 26 no SionixBot.
+- **Migração** — atualização automática e versionada da estrutura do banco ao subir uma versão nova.
+- **Node.js** — ambiente que executa o JavaScript do bot fora do navegador.
+- **npm** — gerenciador de pacotes do Node; instala as dependências e roda os scripts (`npm start`, `npm test`...).
+- **OAuth2** — login seguro via Discord. Tem dois usos aqui: (1) a **URL de convite** que coloca o bot no seu servidor (escopos `bot`/`applications.commands`); (2) o **login do Studio**, que identifica quem é você sem entregar sua senha ao painel.
+- **Branch** — linha de desenvolvimento do código (ex.: a candidata é a branch `feature/sionixbot-v2`). "Estar na branch X" é diferente de haver uma versão publicada.
+- **Loopback** — endereço da própria máquina (`127.0.0.1`): serviços só acessíveis localmente, não pela rede.
+- **tar.gz** — arquivo compactado (`.tar.gz`), como um `.zip`.
+- **Outbox** — fila em arquivo onde auditorias ficam quando o banco falha momentaneamente, para gravar depois sem perder o registro.
+- **Permissão** — autorização do Discord (ex.: *Gerenciar Canais*). O bot respeita e explica recusas.
+- **Prefixo** — comandos começando com um símbolo (ex.: `!ping`). Opcional e desligado por padrão; o padrão é slash.
+- **QA** — garantia de qualidade: testes automatizados, simuladores e revisão de evidências.
+- **Rate limit** — limite de ritmo da API do Discord (muitas ações rápidas são seguradas/recusadas; o bot espaça o que pode).
+- **Release** — versão publicada oficialmente. A 3.0.0 ainda é candidata (sem release).
+- **Restore** — voltar um backup para um arquivo novo e conferir antes de usar.
+- **Rollback** — voltar ao estado anterior completo (código + banco + configuração), não só trocar o programa.
+- **Runtime** — o ambiente em execução (versão do Node etc.) enquanto o bot roda.
+- **SBOM** — lista de pacotes (ingredientes) do software, gerada do lockfile para auditoria.
+- **Schema** — a estrutura das tabelas do banco (versão atual: 7).
+- **Self-hosted** — você hospeda e mantém sua própria cópia; os dados ficam com você.
+- **Slash command** — comando iniciado com `/` no Discord (o padrão do SionixBot).
+- **Snapshot** — fotografia consistente num instante (ex.: backup online do SQLite; também o backup da hospedagem).
+- **SQLite** — banco de dados em um arquivo (`sionix.db`), sem servidor separado.
+- **Token** — senha do bot emitida pelo Discord. Segredo absoluto; vazou, resete.
+- **Volume** — espaço de disco persistente de um container/hospedagem que sobrevive à recriação.
+- **WAL** — modo de escrita do SQLite (`sionix.db-wal`/`-shm` ao lado do banco): permite leitura durante escrita; **não** copie só o `.db` com o bot rodando — use o comando de backup.
+- **Webhook** — URL que recebe envios automáticos de outro sistema. (O SionixBot não depende de webhooks para funcionar.)

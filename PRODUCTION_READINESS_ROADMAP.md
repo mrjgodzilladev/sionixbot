@@ -77,3 +77,25 @@ microsserviços “para parecer enterprise”; auto-update remoto; telemetria;
 novos comandos para encher changelog; site de docs pesado quando Markdown
 basta; qualquer automação de exclusão antes de F1-RET-02 ser implementada
 sob autorização.
+
+---
+
+## Backlog definitivo encaminhado ao GOV-016 (consolidado no GOV-015C)
+
+Classificação: **defeito confirmado** · hipótese · limitação · risco residual · melhoria. Nada aqui está autorizado até deliberação própria.
+
+| ID | Item | Evidência atual | Estado | Prioridade | Critério de encerramento | Autorização |
+| --- | --- | --- | --- | --- | --- | --- |
+| V4-016-01 | Network Failure & Startup Cancellation: investigar retry/CPU/DNS/backoff/timeout/cancelamento/SIGTERM durante boot sem conectividade (observado no GOV-015: boot em netns girou em retry local consumindo CPU e ignorou término gracioso rápido; causa raiz **não demonstrada**) | Ensaio netnone GOV-015 (processo encerrado manualmente) | Defeito funcional provável (shutdown não responde prontamente sem rede) | Alta | Boot sem rede encerra em tempo limitado após SIGTERM; retry com backoff mensurável; testes em netns | Implementação em etapa própria |
+| V4-016-02 | Offline Test Isolation: isolamento como propriedade verificável de procedimentos locais e CI (hoje: convenção + netns manual; CI roda com rede) | Suíte verde em `--network none` (193+1) | Limitação de processo | Média | CI/procedimento documentados executam a suíte sem egress por construção verificável | Mudança de workflow exige autorização |
+| RES-014C-01 | Confinamento de fixtures do motor experimental (realpath/schema/tmp não bastam isolados; separação é estrutural: fora do pacote/entrypoints) | Testes + tar conferidos | Risco residual/limitação | Média | Executor produtivo delimitado por desenho próprio aprovado OU confinamento fortalecido demonstrado | Executor produtivo = autorização nova |
+| RES-014C-02 | Doctor sem lock file: leitura por sinais+fingerprint sem exclusividade provada quando a coordenação ainda não existe | Comportamento atual + race residual documentada | Limitação | Baixa | Doctor adquire/verifica exclusividade em todos os estados, ou BLOQUEADO padrão sem lock | Decisão de desenho |
+| RES-014C-03 | Outbox compartilhada: aviso de boot não previne concorrência entre instalações independentes com mesmo `AUDIT_OUTBOX_PATH` | Aviso implementado (015); replay cruzado possível se ignorado | Limitação (configuração insegura do operador) | Baixa | Proteção proporcional (ex.: vínculo outbox↔DATA_DIR) ou bloqueio explícito documentado como suportado | Desenho próprio |
+| RES-014C-04 | Rastreabilidade de testes 183→185→194 | Reconciliada em `GOV014C_RESIDUAL_VERIFICATION.md` | **Resolvida documentalmente** | — | Manter registro | — |
+| RES-014C-05 | Criptografia em repouso: requisitos aplicáveis (Terms §5c), controles (volume/backup do operador), decisão SQLCipher ou aceite formal | Matriz em `DATA_STORAGE_SECURITY_REPORT.md`; sem alegação de conformidade | Limitação/requisito aberto | Alta p/ contextos regulados | Decisão registrada + controle demonstrado no contexto-alvo | Decisão do mantenedor (dependência/migração) |
+| P0-7/G-16 | Exclusão produtiva: planejador pronto; motor só sintético | `DATA_SUBJECT_ERASURE_REPORT.md` | Bloqueado por desenho | Alta | Executor produtivo + procedimento operacional validados sob autorização | Autorização específica (não reutilizar a do motor sintético) |
+| SEC-HIST-01R | Purge pelo GitHub Support ou aceite formal | OPEN desde a Fase 0 | Risco residual de governança | Alta (pré-release) | Purge confirmado ou aceite assinado | Mantenedor conduz |
+| VAL-EXT | Validação externa: integração real, OAuth real do Studio, hospedagens SaaS (SquareCloud/Discloud/Ptero/Pelican), Windows/macOS/ARM64, skill no Codex | NOT_RUN/não ensaiados | Limitação de evidência | Alta p/ release | Ensaios autorizados arquivados por ambiente | Autorizações específicas por ambiente |
+| DIST-PUB | Publicação: LICENSE na default (trivial no merge), canal privado de segurança confirmado, link de contato legítimo, assinatura/autenticidade, decisão de release | G-14/G-18/G-20 | Pendências de publicação | Alta na hora do release | Release autorizada com checksums/SBOM/notas | Decisão explícita do mantenedor |
+
+Dependências: V4-016-02 facilita ensaios de VAL-EXT; RES-014C-02 depende do desenho de exclusividade já existente; P0-7 depende de decisão jurídica do operador-modelo; DIST-PUB depende de G-14/G-15 resolvidos ou aceitos.

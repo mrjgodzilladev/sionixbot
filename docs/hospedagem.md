@@ -14,10 +14,11 @@ para o Discord (gateway) · **uma** instância do bot por banco.
 
 ```bash
 # pacote de produção (sem TypeScript):
-tar xzf sionixbot-production.tar.gz && cd <pasta-extraída>
+mkdir sionixbot && tar xzf sionixbot-production.tar.gz -C sionixbot && cd sionixbot
 npm ci --omit=dev --ignore-scripts
 cp .env.example .env   # preencha DISCORD_TOKEN etc. (segredo: não compartilhe)
 npm run doctor         # diagnóstico somente-leitura antes do primeiro start
+npm run commands:register -- --guild ID_DO_SERVIDOR --app ID_DA_APLICACAO   # uma vez, bot parado
 npm start
 ```
 
@@ -35,10 +36,10 @@ Receita em `docker/Dockerfile` (build separado de runtime, usuário `node`
 não-root, `DATA_DIR=/data`, volume em `/data`):
 
 ```bash
-podman build -t sionixbot -f docker/Dockerfile .
-podman run -d --name sionixbot \
-  -v sionix-data:/data \
-  -e DISCORD_TOKEN='...' -e DISCORD_APPLICATION_ID='...' \
+docker build -t sionixbot -f docker/Dockerfile .     # com Podman: troque docker por podman
+docker run -d --name sionixbot \
+  --env-file /caminho/privado/sionix.env \
+  -v sionix-dados:/data \
   sionixbot
 ```
 

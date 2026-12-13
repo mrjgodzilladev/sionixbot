@@ -21,7 +21,7 @@ promessa. Nenhum item abaixo autoriza release por si só.
 | G-14 | LICENSE detectável na branch padrão | ❌ gate trivial (P1-12) | E-10 (só na candidata; chega com o merge/release) |
 | G-15 | SEC-HIST-01R: purge antes do estável, ou aceite formal (suficiente p/ beta controlado) | ⚠️ P1 | Mantenedor/GitHub Support; blobs = WAL/SHM de teste, sem credenciais (SECURITY.md) |
 | G-16 | Procedimento de exclusão do operador publicado **e executável** (manual assistido vale p/ estável; ferramenta própria = Fase 4, sob autorização) | ❌ P0-7 p/ estável | Hoje só diretriz (docs/retencao.md); dever de apagar do Discord Terms §5b |
-| G-17 | Knowledge Center mínimo (instalar/host/update/backup/desinstalar) | ❌ | Fase 5 (acervo atual parcial) |
+| G-17 | Knowledge Center (guias essenciais, comandos verificados, links, jornadas, revisão) | ✅ **local GOV-015** (estrutura por nível, referência sincronizada, check-docs limpo, jornadas simuladas, V4 aprovado com ressalvas) | Publicação externa não autorizada nesta etapa |
 | G-18 | Artefato c/ checksums (+SBOM) | ⚠️ **versionado local** (`7c0b26a`, dirty=false, SHA `9be1e028…`, SBOM+checksums verificados; **publicação não autorizada** — gate não fecha sem ela) | `GOV-SIONIX-013C.md` |
 | G-19 | Auditoria independente da rodada | ✅ GOV-013: V4 **aprovado com ressalvas** (M1–M6 corrigidos) | `GOV-SIONIX-013.md`; re-auditar o diff de release futuro |
 | G-20 | Decisão explícita de publicação do mantenedor | ❌ | GOV-012 não a concede |
@@ -59,3 +59,20 @@ validados), mas **permanece aberto por definição**: procedimento executável
 em produção não existe nesta versão (SB-PRIVACY-001). G-02 do diff local:
 CI remota NOT_RUN até autorização de push (a verde de `7c0b26a` cobre só
 aquele commit). Demais estados inalterados.
+
+
+## Pós-consolidação GOV-SIONIX-014C
+
+Commit `6918243` publicado na branch candidata com CI verde nos dois
+eventos (49066655311 push + 49066659214 PR, matriz completa). Contagem
+inalterada: **12 aprovados, 2 condicionados, 6 pendentes** — G-16 segue
+aberto (motor experimental sintético ≠ procedimento produtivo), G-18
+condicionado (artefato versionado local OK; publicação pendente).
+Detalhes em `GOV-SIONIX-014C.md` (local).
+
+## Pós-GOV-SIONIX-015 (local, não publicado)
+
+G-17 aprovado **localmente** (conteúdo pronto para futura publicação estática;
+nenhuma publicação foi feita). Contagem: **13 aprovados, 2 condicionados,
+5 pendentes** (G-12, G-13, G-14, G-16, G-20). G-02 do diff GOV-015: CI remota
+NOT_RUN (sem commit nesta etapa).

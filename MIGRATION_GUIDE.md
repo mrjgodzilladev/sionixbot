@@ -12,6 +12,7 @@
   com `git pull` limpo — ele diverge. Não force com `reset --hard` nem descarte
   alterações sem entender. O caminho seguro é um **checkout novo** (pasta nova)
   e copiar manualmente só `.env`, `data/` (ou `DATA_DIR`) e arquivos seus.
+- **Decisão primeiro:** o alvo é a **candidata 3.0.0 (sem release pública ainda)**. Se você não quer ser early adopter, aguarde a release em vez de migrar agora — o guia vale para quando ela existir.
 - **Não há botão mágico:** a atualização é manual e assistida (passos abaixo).
   Se algo falhar no meio, pare e use a seção de rollback.
 - **Restaurar banco não desfaz o Discord:** bans, canais, cargos e mensagens
@@ -22,13 +23,16 @@
 
 ```bash
 node -v                     # suportado: 22.18+, 24.x ou 26.13.1+ (recomendado: 26)
-npm run doctor              # diagnóstico somente-leitura (não muda nada)
+npm run doctor -- <pasta-da-instalacao-antiga>   # do checkout novo, diagnóstico somente-leitura da antiga (não muda nada)
 git status                  # se for clone Git: anota arquivos modificados (seus!)
 ```
 
 Anote: versão atual, onde mora o banco (`data/sionix.db` ou seu `DATA_DIR`),
 e a lista de arquivos que você modificou (código, configs, assets). Essas
 modificações **não** serão migradas automaticamente — compare e reaplique à mão.
+Sem Git (instalação por ZIP), monte a lista comparando a pasta atual com um
+ZIP limpo da sua versão e anotando os arquivos diferentes — são esses que
+você precisará reaplicar à mão.
 
 Confira as chaves do seu `.env` **sem expor valores** (o token é segredo):
 
@@ -40,6 +44,11 @@ diff <(cut -d= -f1 .env.example | grep -v '^#' | grep -v '^$' | sort) \
 Variáveis novas no exemplo devem ser adicionadas ao seu `.env` (nunca
 substitua o `.env` inteiro pelo exemplo — você perderia o token).
 
+> **Equivalentes no Windows (PowerShell):** `diff <(cut…)` → compare só os nomes das chaves com
+> `Compare-Object (Get-Content .env.example | ForEach-Object { ($_ -split '=')[0] }) (Get-Content .env | ForEach-Object { ($_ -split '=')[0] })`;
+> `mkdir -p backups` → `New-Item -ItemType Directory -Force backups`; `/tmp/ensaio.db` → `$env:TEMP\ensaio.db`;
+> prefixo `VAR=valor comando` → `$env:VAR='valor'; comando`. Os caminhos e comandos do bot em si são os mesmos.
+
 ## 2. Backup verificado (com o bot parado)
 
 A 2.1.0 legada **não tem** `npm run data`. O backup é feito pela CLI da
@@ -47,14 +56,17 @@ versão **nova**, sobre uma cópia parada da instalação antiga:
 
 ```bash
 # 1) pare o bot antigo (Ctrl+C/SIGTERM) e confirme que encerrou
-# 2) com um checkout NOVO da candidata ao lado (build pronto):
+# 2) obtenha a candidata em PASTA NOVA (checkout Git ou pacote descompactado)
+#    e deixe-a pronta (para pacote: npm ci --omit=dev; para código-fonte: npm ci + npm run build).
+#    Este checkout será a pasta da instalação nova no passo 4 — não é um terceiro lugar:
+cd <checkout-novo-da-candidata>    # <- rode os comandos abaixo DESTA pasta
 mkdir -p -m 700 backups
 npm run data -- backup <caminho-do-banco-antigo> backups/pre-update.db
 npm run data -- report <caminho-do-banco-antigo>   # guarde a saída: é o inventário
 ```
 
 Se seu banco mora em `DATA_DIR`, use esse caminho nos dois comandos.
-Backup bom = o comando termina sem erro **e** o restore de teste (passo 5)
+Backup bom = o comando termina sem erro **e** o restore de teste (§3)
 confere. Guarde também o `.env` (é segredo — trate como tal) e a lista de
 modificações do passo 1. Copie o backup para **fora** da hospedagem/pasta
 que será substituída.
@@ -67,9 +79,11 @@ parada não foi limpa (o `-wal` pode conter dados). A fonte do ensaio é o
 
 ```bash
 cp backups/pre-update.db /tmp/ensaio.db
-node -e "const {createStore}=require('./dist/core/store'); const db=createStore('/tmp/ensaio.db'); console.log(db.getCapacity()); db.raw.close()"
-npm run data -- report /tmp/ensaio.db   # compare com o inventário do passo 2
+npm run data -- report /tmp/ensaio.db   # inventário da cópia (ainda não migrada)
+node -e "const {createStore}=require('./dist/core/store'); const db=createStore('/tmp/ensaio.db'); db.raw.close()"
+npm run data -- report /tmp/ensaio.db   # migrada: compare com o inventário do passo 2
 ```
+(O `node -e` roda **da raiz do checkout**, onde `dist/` existe — no pacote de produção também.)
 
 Confira as exceções conhecidas (não são erros): tickets duplicados abertos
 são reconciliados (o mais antigo fica aberto); lembretes/sorteios legados
@@ -108,7 +122,8 @@ IMPORT_LEGACY_CONFIG=1 GUILD_ID=<id-da-guild> npm start
 ```
 
 Importa com `INSERT OR IGNORE` (não sobrescreve o que já existe). Depois
-desligue a flag e remova o `config.json` do ambiente.
+volte `IMPORT_LEGACY_CONFIG=0` **no `.env`** e remova o `config.json` do
+ambiente (copie/guarda uma cópia privada antes, se quiser mantê-lo para rollback).
 
 ## 6. Painéis antigos
 

@@ -54,9 +54,14 @@ function main() {
     };
     copy('dist');
     copy('web');
-    for (const f of ['package-lock.json', '.env.example', 'config.example.json', 'LICENSE', 'README.md', 'MIGRATION_GUIDE.md', 'CONTRIBUTING.md']) copy(f);
-    for (const f of ['docs/migracao.md', 'docs/permissoes.md', 'docs/configuracao.md', 'docs/privacidade.md', 'docs/retencao.md', 'docs/dashboard.md', 'docs/autenticacao.md', 'docs/arquitetura.md', 'docs/validacao.md', 'docs/IMPLEMENTATION-STATUS.md', 'docs/erros-operacionais.md', 'docs/incidentes.md']) copy(f);
+    for (const f of ['package-lock.json', '.env.example', 'config.example.json', 'LICENSE', 'README.md', 'MIGRATION_GUIDE.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md']) copy(f);
+    for (const f of ['docs/migracao.md', 'docs/permissoes.md', 'docs/configuracao.md', 'docs/privacidade.md', 'docs/retencao.md', 'docs/dashboard.md', 'docs/autenticacao.md', 'docs/arquitetura.md', 'docs/validacao.md', 'docs/IMPLEMENTATION-STATUS.md', 'docs/erros-operacionais.md', 'docs/incidentes.md', 'docs/ADR-V2.md', 'docs/AUDIT-V2.md', 'docs/LEGACY-AUDIT.md']) copy(f);
     if (fs.existsSync(path.join(ROOT, 'docs/hospedagem.md'))) copy('docs/hospedagem.md');
+    // Knowledge Center essencial (GOV-015): guias do usuário, sem relatórios de governança.
+    for (const dir of ['inicio', 'instalacao', 'configuracao', 'comandos', 'studio', 'atualizacao', 'manutencao', 'seguranca', 'privacidade', 'suporte', 'empresas', 'desenvolvimento', 'assets']) {
+        copy(path.join('docs', dir));
+    }
+    copy('docs/README.md');
 
     // --- manifesto de produção: sem prestart/build (nada de TypeScript) ---
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));

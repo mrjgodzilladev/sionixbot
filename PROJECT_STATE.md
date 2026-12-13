@@ -195,3 +195,29 @@ planejador de exclusão dry-run + motor sintético fora do pacote
 (SB-PRIVACY-001), guia de incidentes. Suíte local: 183 testes.
 Pendências inalteradas: SEC-HIST-01R, F1-RET-02/P0-7 (produção), integração
 real NOT_RUN, beta adiado.
+
+
+---
+
+## GOV-SIONIX-014C — consolidação publicada (atualização local pós-push)
+
+Commit `6918243` na `feature/sionixbot-v2` (push normal), CI remota verde
+(push 49066655311 + PR 49066659214, matriz Node). Artefatos versionados
+locais regenerados de árvore limpa (produção 115 payloads SHA-256
+`1521e44e…`; fonte 235 entradas SHA-256 `a88bcba3…`). Exclusividade, Doctor,
+Support Report e planejador de privacidade (dry-run) consolidados;
+aplicação de exclusão em produção segue bloqueada por desenho.
+
+
+---
+
+## GOV-SIONIX-015 — Knowledge Center local (sem publicação)
+
+Knowledge Center em Markdown publicado apenas localmente no repositório
+(índice por nível, quick start, referência de comandos/configuração,
+hospedagem, operação, segurança, privacidade, FAQ, empresas, dev),
+verificador documental limpo, jornadas simuladas (3 independentes) com
+correções aplicadas e auditoria V4 de documentação aprovada com ressalvas.
+Ocorrência 401 do GOV-014C classificada como tentativa externa confirmada
+(sem credencial real; isolamento preventivo provado com rede cortada).
+Nenhum commit/push/publicação nesta etapa; G-17 aprovado localmente.
