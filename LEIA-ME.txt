@@ -189,7 +189,7 @@ PARTE 2 — LIGAR, TESTAR E USAR
 PASSO 15 — Rodar o Doctor (a revisão geral antes de ligar)
   O que é: o Doctor é um diagnóstico offline do bot. Ele confere a
   versão do Node, o .env, a pasta de dados e o banco — sem entrar no
-  Discord e sem alterar nada. Rode:
+  Discord e sem alterar seus dados. Rode:
 
       npm run doctor
 
@@ -283,10 +283,12 @@ PARTE 4 — HOSPEDAGEM, CONTINUIDADE E CUIDADOS
 ------------------------------------------------------------
 
 PASSO 22 — Hospedar num computador ou VPS (ambiente suportado)
-  O bot precisa de um lugar ligado o tempo todo. Os ambientes que a
-  documentação suporta de verdade são:
-  - o seu próprio computador (Windows, Linux ou macOS), com o
-    terminal aberto enquanto o bot roda;
+  O bot precisa de um lugar ligado o tempo todo. Os ambientes
+  ensaiados de verdade são:
+  - o seu próprio computador com Linux, com o terminal aberto
+    enquanto o bot roda (Windows e macOS não foram ensaiados ainda:
+    o programa deve funcionar neles, mas a gente só promete o que
+    testou);
   - uma máquina Linux (VPS) com Node.js nas versões do passo 6, disco
     persistente para a pasta de dados e um gerenciador de serviços
     (ex.: systemd) reiniciando o bot se ele cair;
@@ -331,7 +333,8 @@ PASSO 25 — Fazer backup (garanta a sua comunidade)
 PASSO 26 — Recuperar os dados (restaurar um backup)
   1. Pare o bot (Ctrl+C). O restore com o bot rodando é recusado de
      propósito — é proteção.
-  2. Restaure para um arquivo NOVO e confira:
+  2. Restaure para um arquivo NOVO (nome novo a cada vez — repetir o
+     mesmo nome falha de propósito) e confira:
        npm run data -- restore backups/sionix-<data-hora>.db data/sionix-restaurado.db
        npm run data -- report data/sionix-restaurado.db
   3. Confira se as contagens fazem sentido. Só então, com o bot

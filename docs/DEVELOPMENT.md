@@ -27,7 +27,7 @@ npm test
 
 - **Módulos** (`src/modules`): funcionalidades que ligam/desligam por servidor pelo `/setup` (tickets, sorteios...). Um módulo desligado é respeitado em **todos** os pontos de entrada (comando, botão, evento) — confira os testes de `test/modules.test.js` ao adicionar um.
 - **Tarefas agendadas**: lembretes, sorteios vencendo e revisões de ban temporário vivem na fila de `jobs` (lease, tentativas e tetos em `src/core/store.js`). Reutilize a fila; não invente `setTimeout` para trabalho que precisa sobreviver a um reinício.
-- **Banco**: todo acesso passa por `src/core` (`store.js`/`database.js`, sobre o adaptador `node:sqlite`). Comandos nunca abrem o SQLite nem montam SQL de tabelas por conta própria. Migrações novas entram no fim da cadeia existente (hoje até a versão 7), sempre transacionais.
+- **Banco**: o acesso passa por `src/core` (`store.js`/`database.js`, sobre o adaptador `node:sqlite`). Comandos novos não abrem o SQLite por conta própria nem criam tabelas — usam as funções do core (exceção histórica: leituras pontuais do `/status` via handle compartilhado). Migrações novas entram no fim da cadeia existente (hoje até a versão 7), sempre transacionais.
 - **Erros externos ambíguos** (a rede caiu no meio de um ban?): siga o padrão de `/softban` — confira o estado real uma vez, e se não der para conferir, mantenha a revisão agendada e registre "não confirmado". Nunca afirme sucesso sem evidência.
 
 ## Convenções

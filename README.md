@@ -31,7 +31,7 @@ A versão atual é a **3.0.0 (candidata)**, integrada à branch `main` e em **Be
 | **Comunidade** | Sorteios com vencimento agendado, enquetes, sugestões votáveis, lembretes por DM, AFK, boas-vindas (opcionais) |
 | **Organização** | Cargos por botão com aprovação, configuração por servidor pelo `/setup`, diagnóstico pelo `/status` (que mostra o estado real da conexão, nunca um número inventado) |
 | **Studio (opcional)** | Painel web para configurar o servidor pelo navegador — desligado por padrão, roda só no seu computador (`127.0.0.1`) e herda as permissões do Discord. Sem ele, o bot funciona igual |
-| **Operação** | `Doctor` offline que confere a instalação sem alterar nada, backup e restauração verificados, executor administrativo de privacidade (uso do operador, sob demanda) e planejador de retenção **somente leitura** |
+| **Operação** | `Doctor` offline que confere a instalação sem alterar seus dados, backup e restauração verificados, executor administrativo de privacidade (uso do operador, sob demanda) e planejador de retenção **somente leitura** |
 
 ## Para quem foi feito
 
@@ -59,7 +59,7 @@ Dependências de produção: **apenas duas** (`discord.js` e `dotenv`). O resto 
    - Código-fonte: `npm ci --ignore-scripts`
 3. **Crie a aplicação no Discord** em https://discord.com/developers/applications: nome, token do bot, convite ao seu servidor com as permissões mínimas. Passo a passo ilustrado em texto: [docs/inicio/02-guia-discord.md](./docs/inicio/02-guia-discord.md).
 4. **Copie `.env.example` para `.env`** e preencha `DISCORD_TOKEN`, `DISCORD_APPLICATION_ID` e `GUILD_ID`. O token é a chave do bot: não compartilhe, não publique, não versione.
-5. **Rode o diagnóstico:** `npm run doctor` — ele confere Node, token, pasta de dados e banco **sem entrar no Discord e sem alterar nada**. Siga as correções que ele apontar.
+5. **Rode o diagnóstico:** `npm run doctor` — ele confere Node, token, pasta de dados e banco **sem entrar no Discord e sem alterar seus dados**. Siga as correções que ele apontar.
 6. **Registre os comandos** no seu servidor: `npm run commands:register -- --guild SEU_ID --app ID_DA_APLICACAO` (os IDs são os mesmos do `.env`).
 7. **Inicie:** `npm start`. No Discord, rode `/setup` uma vez, teste `/ping` e faça seu primeiro backup ([docs/BACKUP-RESTORE.md](./docs/BACKUP-RESTORE.md)).
 
@@ -86,7 +86,7 @@ Com `ENABLE_STUDIO=1`, o bot sobe um painel de configuração no endereço local
 
 ## Como hospedar
 
-O caminho suportado e documentado é: **seu computador** (Windows, macOS ou Linux) ou uma **máquina Linux/VPS** com Node.js nas versões acima, disco persistente para a pasta de dados e um gerenciador de serviços (ex.: systemd) reiniciando o processo. Docker/Podman também têm receita validada. O passo a passo está em [docs/HOSTING.md](./docs/HOSTING.md) — não prometemos compatibilidade com ambientes que não testamos.
+O caminho ensaiado e documentado é: **seu computador com Linux** ou uma **máquina Linux/VPS** com Node.js nas versões acima, disco persistente para a pasta de dados e um gerenciador de serviços (ex.: systemd) reiniciando o processo. Windows e macOS **não foram ensaiados** — o programa é JavaScript puro e deve funcionar neles, mas não anunciamos suporte formal até haver ensaio. Docker/Podman também têm receita validada. O passo a passo está em [docs/HOSTING.md](./docs/HOSTING.md).
 
 ## Personalizar e usar como base
 

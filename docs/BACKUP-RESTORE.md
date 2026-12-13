@@ -22,6 +22,8 @@ npm run data -- report data/sionix-restaurado.db
 npm run doctor
 ```
 
+Use um nome **novo** a cada restauração (o destino não pode existir — repetir o ritual com o mesmo nome falha de propósito). Quem confere o arquivo restaurado é o `restore` (integridade e identidade) mais o `report` acima; o `npm run doctor` valida a instalação/código contra o banco que os dados apontarem.
+
 Só depois de conferir as contagens, com o bot **parado**, aponte os dados para o arquivo restaurado (preservando o banco atual para diagnóstico). Restore com o bot rodando é recusado — proteção, não defeito: duas instâncias sobre o mesmo banco corrompem o histórico.
 
 ## Ritual recomendado

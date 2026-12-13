@@ -8,9 +8,9 @@ A regra de ouro: **backup antes, pasta nova depois, rollback se algo der errado.
 2. **Pare o bot** (Ctrl+C). Migração com o bot rodando é recusada de propósito.
 3. **Baixe a versão nova numa pasta nova** e instale as dependências ([INSTALL](./INSTALL.md)).
 4. **Traga o `.env` e aponte `DATA_DIR`** (ou copie a pasta de dados) para os dados existentes.
-5. **`npm run doctor`** sobre a instalação nova — ele valida ambiente e banco antes da subida.
-6. **`npm start`.** Na primeira subida, as migrações do banco rodam transacionalmente; se algo falhar no meio, a transação desfaz e o banco continua no estado anterior.
-7. **Compare** com `npm run data -- report <banco>` antes/depois quando quiser provar que nada se perdeu.
+5. **Ensaio sobre uma cópia (obrigatório)** — antes de mexer no banco real, abra uma **cópia** dele com a instalação nova e compare os inventários (`npm run data -- report` na cópia antes/depois da primeira subida). É esse ensaio que prova que as migrações preservam os dados; o Doctor sozinho não migra o banco, então ele não substitui o ensaio. Procedimento completo: §3 do [MIGRATION_GUIDE](../MIGRATION_GUIDE.md).
+6. **`npm run doctor`** sobre a instalação nova — ele valida ambiente e código contra o banco.
+7. **`npm start`.** Na primeira subida, as migrações do banco rodam transacionalmente; se algo falhar no meio, a transação desfaz e o banco continua no estado anterior.
 
 ## Deu errado? Rollback
 

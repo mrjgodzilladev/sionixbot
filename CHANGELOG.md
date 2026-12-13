@@ -6,7 +6,7 @@ Qualidade, organização e distribuição (GOV-018):
 
 - `/tempban` agora confirma no Discord quando a chamada de banimento falha no meio (mesmo padrão do `/softban`): banido confirmado segue o fluxo com a revisão agendada; não banido cancela com erro honesto; falha dupla de rede mantém a revisão e registra auditoria "não confirmado" em vez de fingir sucesso.
 - O registro de comandos no Discord passa a **remover comandos obsoletos** da guild (antes, um comando renomeado/removido persistia órfão no servidor para sempre).
-- README refeito como porta de entrada (requisitos, instalação rápida, comandos, limites honestos), `LEIA-ME.txt` reescrito como tutorial completo do zero (31 etapas, sem promessas de ambientes não testados), dez guias de entrada em `docs/` (QUICKSTART, INSTALL, HOSTING, CONFIGURATION, COMMANDS, DEVELOPMENT, ARCHITECTURE, TROUBLESHOOTING, UPDATING, BACKUP-RESTORE) e um exemplo de comando público mantido por teste (`examples/comando-abracar.js`).
+- README refeito como porta de entrada (requisitos, instalação rápida, comandos, limites honestos), `LEIA-ME.txt` reescrito como tutorial completo do zero, etapa a etapa, sem prometer ambientes não ensaiados, dez guias de entrada em `docs/` (QUICKSTART, INSTALL, HOSTING, CONFIGURATION, COMMANDS, DEVELOPMENT, ARCHITECTURE, TROUBLESHOOTING, UPDATING, BACKUP-RESTORE) e um exemplo de comando público mantido por teste (`examples/comando-abracar.js`).
 - Removidos módulos órfãos sem nenhum chamador (`transcript`, cache de mensagens apagadas) — o comportamento de não coletar conteúdo de mensagens apagadas/editadas permanece.
 - Nota de proveniência do pacote de produção agora reflete a realidade da árvore (limpa ou suja) em vez de afirmar sujeira fixa.
 
