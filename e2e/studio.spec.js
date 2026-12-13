@@ -19,7 +19,10 @@ test('desktop e mobile operam a demonstração e salvam a configuração', async
         await page.screenshot({ path: join(directory, `studio-${info.project.name}.png`), fullPage: true });
     }
     const menu = page.getByRole('button', { name: 'Módulos' });
+    const targetLink = page.getByRole('navigation').getByRole('link', { name: 'Setup Studio' });
+    await expect.poll(async () => await targetLink.isVisible() || await menu.isVisible()).toBe(true);
     if (await menu.isVisible()) await menu.click();
+    await expect(targetLink).toBeVisible();
     await page.getByRole('navigation').getByRole('link', { name: 'Setup Studio' }).click();
     await page.getByLabel('Prefixo dos comandos').fill('??');
     await page.getByLabel('Canal de boas-vindas').selectOption({ label: 'boas-vindas' });
@@ -56,8 +59,10 @@ test('navegação por teclado: skip link foca o conteúdo; grupos do Setup visí
     await page.keyboard.press('Enter');
     await expect(page.locator('#main')).toBeFocused();
     const menu = page.getByRole('button', { name: 'Módulos' });
+    const targetLink = page.getByRole('navigation').getByRole('link', { name: 'Setup Studio' });
+    await expect.poll(async () => await targetLink.isVisible() || await menu.isVisible()).toBe(true);
     if (await menu.isVisible()) await menu.click();
-    await page.getByRole('navigation').getByRole('link', { name: 'Setup Studio' }).click();
+    await targetLink.click();
     await expect(page.getByRole('group', { name: 'Atendimento (tickets)' })).toBeVisible();
     await expect(page.getByRole('group', { name: 'Boas-vindas' })).toBeVisible();
     await expect(page.getByRole('group', { name: 'Moderação de mensagens' })).toBeVisible();
@@ -70,8 +75,10 @@ test('resposta atrasada da visão geral não sobrescreve a navegação seguinte'
     });
     await page.goto('/');
     const menu = page.getByRole('button', { name: 'Módulos' });
+    const ticketsLink = page.getByRole('navigation').getByRole('link', { name: 'Tickets', exact: true });
+    await expect.poll(async () => await ticketsLink.isVisible() || await menu.isVisible()).toBe(true);
     if (await menu.isVisible()) await menu.click();
-    await page.getByRole('navigation').getByRole('link', { name: 'Tickets', exact: true }).click();
+    await ticketsLink.click();
     await expect(page.getByRole('heading', { name: 'Tickets' })).toBeVisible();
     await page.waitForTimeout(900);
     await expect(page.getByRole('heading', { name: 'Tickets' })).toBeVisible();

@@ -61,3 +61,61 @@ o diff de comandos registrados vs. `COMMAND_MATRIX.md` (39 comandos).
 Sem aplicação/guild de teste autorizadas e sem credenciais neste ambiente:
 etapa **PENDING/BLOCKED** até o mantenedor aprovar explicitamente o ambiente
 descartável acima. Nenhum token deve ser colado em chat ou relatório.
+
+---
+
+## Roteiro prático de preparação (GOV-SIONIX-008 — mantenedor executa)
+
+> Nenhuma etapa abaixo foi executada nesta sessão. Tokens/secrets ficam apenas
+> no `.env` local da instalação de teste — nunca no chat ou em relatórios.
+
+1. **Aplicação exclusiva:** discord.com/developers/applications → New Application
+   (nome de teste, ex.: "SionixBot Test"). Em **Bot**: criar bot, *desativar*
+   Public Bot se a guild for privada, deixar os 3 Privileged Gateway Intents
+   **desligados** inicialmente. Copiar o token para o `.env` local (passo 7).
+2. **Comunidade descartável:** servidor novo só para o teste, sem membros reais
+   além das contas de teste do mantenedor (principal, moderador, suporte).
+3. **Canais/cargos sintéticos:** `#welcome`, `#logs`, categoria `Atendimento`,
+   canal de painel de tickets, canal de sugestões; cargos `Suporte`, `Moderador`
+   (sem Administrator para pessoas de teste além da conta principal).
+4. **Permissões mínimas do bot** (nada de Administrator como padrão):
+   Ver Canal, Enviar Mensagens, Incorporar Links, Ler Histórico; + Gerenciar
+   Canais/Cargos (tickets/painéis/lock), Banir/Expulsar/Castigar (moderação),
+   Gerenciar Mensagens (clear/embed), Mencionar Todos **somente** se for testar
+   essa regra. Cargo do bot acima dos cargos de teste moderados.
+5. **OAuth2:** scopes `bot` + `applications.commands` com as permissões acima;
+   gerar URL, autorizar **somente** na guild de teste.
+6. **Intents sob demanda:** padrão = só Guilds. Para comandos de prefixo e
+   avisos de AFK: ligar Message Content **e** `ENABLE_PREFIX=1` no `.env`.
+   Para boas-vindas a novos membros: Server Members **e** `ENABLE_GREETINGS=1`.
+   Presence Intent não é necessária a nenhum recurso atual — manter desligada.
+7. **Segredos locais (somente no `.env` da instalação de teste):**
+   `DISCORD_TOKEN`, `DISCORD_APPLICATION_ID`, `GUILD_ID` (guild de teste),
+   `STUDIO_OPERATOR_ID` (sua conta principal de teste) e, se testar o Studio
+   real, `ENABLE_STUDIO=1` + `STUDIO_CLIENT_ID/SECRET`. Nunca commitar o `.env`.
+8. **Registrar comandos (mutação remota autorizada):**
+   `npm run commands:register -- --guild <GUILD_TESTE> --app <APP_TESTE>`
+   e conferir os 39 comandos na guild de teste.
+9. **Subir o bot de teste:** `npm start` a partir do pacote candidato;
+   no Discord: `/setup` (diagnóstico/pendências), `/config ver`, `/status`.
+10. **Matriz:** executar os grupos da tabela acima registrando por cenário:
+    requisitos → ação → esperado → observado → evidência (prints/logs
+    redigidos) → aprovação/falha. Segunda guild descartável somente se for
+    validar isolamento multi-guild real (autorização adicional).
+11. **Studio/OAuth (se habilitado):** login PKCE, troca entre guilds de teste,
+    salvar config, conflito 409, sessão expirada.
+12. **Encerrar:** parar o bot (SIGTERM), revogar/remover o bot da guild de
+    teste, excluir canais de teste; rotacionar o token da aplicação de teste
+    se ele tiver sido exposto em qualquer evidência.
+
+### Modelo de registro por cenário
+
+| Campo | Conteúdo |
+| --- | --- |
+| Cenário | ex.: "Ticket: duplicado responde com canal existente" |
+| Requisitos | intents/permissões/configuração prévia |
+| Ação | comandos/cliques executados (sem valores secretos) |
+| Esperado | comportamento de `COMMAND_MATRIX.md` |
+| Observado | o que aconteceu |
+| Evidência | print/log redigido (arquivo local, não versionado) |
+| Veredito | aprovado / falha (com reprodução) |
