@@ -174,3 +174,16 @@ diretriz de governança, não comportamento do sistema.
 - `data/audit-outbox.jsonl` (reconciliação de auditoria, Onda 3) deve ser
   incluído na rotina de backup/inspeção: linhas pendentes indicam auditoria
   ainda não reconciliada.
+
+---
+
+## Adendo GOV-SIONIX-017A — planejador implementado (somente leitura)
+
+O diagnóstico por contagens evoluiu para o **Retention Planner**
+(`npm run retention:plan`, detalhado em
+[retencao-planejamento](./privacidade/retencao-planejamento.md)): classifica
+elegibilidade potencial por categoria com os prazos acima, sem excluir
+nada e sem opção de aplicação. **F1-RET-02 segue parcialmente atendido:**
+diretriz + planejador existem; expurgo/ativos automáticos continuam não
+implementados e não autorizados. Warns permanecem sempre em revisão (sem
+evidência de saída); `stats_mod` com `op_id` idem.

@@ -342,3 +342,23 @@ containers Node 22.18.0 sobre o código final (2026-12-13): **201 pass + 1 skip 
 rede** (loopback dos contratos preservado). Cobertura segregada no relatório
 de consolidação (total 77,8% linhas · 82,3% funções na suíte de 194; os testes
 novos desta onda são comportamentais). Matriz real Discord: NOT_RUN.
+
+
+**Soak GOV-016C (30 min, netns):** 141.637 jobs concluídos, 0 falhas terminais,
+quick_check ok, RSS em platô (~119 MB) — série em `artifacts/gov016-soak30.csv`.
+
+**GOV-SIONIX-017A (local):** suíte final de **256 testes** — host 255 PASS + 1 SKIP
+(`age` ausente, NOT_RUN honesto), 0 FAIL/CANCELLED; matriz em containers sem
+rede 22.18.0/22.24.0/24.0.0/24.24.0: 250 PASS + 6 SKIP de ambiente nomeados
+(ver `GOV016C_FINAL_RESIDUAL_REPORT.md`). Playwright **8/8 em `--network none`**
+(com sentinela). Cobertura final: **77,8% linhas (5321/6842) · 83,7% funções
+(492/588)**, 84 arquivos carregados de 94 no `dist`; executor-core 93,6%/100%,
+retention-core 91,6%/100%. Mapa PE/RP em `PRIVACY_EXECUTOR_QA_REPORT.md`.
+
+**Atualização GOV-SIONIX-017AC (local, pré-commit):** suíte final de **270
+testes** — host 269 PASS + 1 SKIP (`age`), containers `--network none`
+22.18.0/22.24.0/24.0.0/24.24.0: 258 PASS + 12 SKIP de ambiente nomeados
+(2 permissões sob root no núcleo + 5 rootless + 3 gpg + RE-16 gpg + 1 age;
+ver `GOV-SIONIX-017AC.md`); uid mapeado 1000:
+264 PASS + 6 SKIP, 0 FAIL (skip nomeado do harness rootless). Cobertura
+final: **77,9% linhas (5374/6896) · 84,0% funções (497/592)**.

@@ -119,3 +119,16 @@ Notas de escopo preservadas:
 | Doctor honesto s/ lock | `src/doctor.js` (AVISO) | `test/doctor.test.js` | `DOCTOR_REPORT.md` |
 | Validação integral | jornadas JI-01…12 (fixtures/containers) | suítes + ensaios registrados | `RELEASE_CANDIDATE_VALIDATION_REPORT.md` |
 | Performance/resistência | perfis + soak 5 min netns | `scripts/benchmark-profiles.js`, soak descartável | `PERFORMANCE_AND_RESISTANCE_REPORT.md` |
+
+---
+
+## GOV-SIONIX-017A (local)
+
+| Requisito | Implementação | Evidência |
+|---|---|---|
+| G-16 executor produtivo (parcial) | `src/core/privacy-executor.js` + CLI, plano v2 por conteúdo | PE-01…35 `test/privacy-executor.test.js` |
+| F1-RET-02 planejador (parcial) | `src/core/retention-plan.js` somente-leitura | RP-01…24 `test/retention-plan.test.js` |
+| Criptografia verificável (§5c) | Doctor check 7 + estratégia `ENCRYPTION_INFRASTRUCTURE_REPORT.md` | `test/doctor.test.js` (host: AVISO honesto) |
+| Backup criptografado | procedimento + ensaio GnuPG sintético | `test/encrypted-backup.test.js` (`age` NOT_RUN) |
+| V4-FINAL-01…05 | matriz reconciliada, E2E isolado, identidade de outbox, proveniência/métricas | `GOV016C_FINAL_RESIDUAL_REPORT.md` |
+| SEC-HIST-01R | ação manual do mantenedor (inalterado) | `GOV-SIONIX-017A.md` |

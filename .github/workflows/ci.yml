@@ -28,8 +28,6 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - if: matrix.node-version == '26.13.1'
-        run: npx --no-install playwright install --with-deps chromium
-      - if: matrix.node-version == '26.13.1'
         run: npm audit --audit-level=high
       # ── Prova negativa de isolamento: sem egress, fetch externo TEM de falhar ──
       - name: Isolation proof (no egress in test container)
@@ -44,10 +42,23 @@ jobs:
             -v "$PWD:/work" -w /work \
             node:${{ matrix.node-version }}-bookworm-slim \
             sh -c "npm run build >/dev/null && node scripts/run-offline.js -- node scripts/run-tests.js"
-      # E2E (Playwright) roda no host da VM: o demo sobe só em loopback e os assets são locais;
-      # o navegador não é exposto a páginas externas nesta suíte (limite declarado no relatório).
+      # E2E isolado (GOV-017A/V4-FINAL-02): preparação do Chromium em container
+      # descartável COM rede (apt), imagem commitada localmente e execução SEM
+      # rede — o demo sobe só em loopback e nenhum recurso externo é acessado.
       - if: matrix.node-version == '26.13.1'
-        run: npm run test:e2e
+        name: Prepare Chromium image (network prep phase)
+        run: |
+          docker run -d --name pw-prep node:${{ matrix.node-version }}-bookworm-slim sleep infinity
+          docker exec pw-prep sh -c "apt-get update >/dev/null && apt-get install -y --no-install-recommends chromium >/dev/null 2>&1"
+          docker commit pw-prep sionixbot-pw:ci >/dev/null
+          docker rm -f pw-prep >/dev/null
+      - if: matrix.node-version == '26.13.1'
+        name: E2E in network-less container
+        run: |
+          docker run --rm --network none -e CHROMIUM_BIN=/usr/bin/chromium \
+            -v "$PWD:/work" -w /work \
+            sionixbot-pw:ci \
+            sh -c "npm run build >/dev/null && npx --no-install playwright test"
       - run: node --check web/studio.js
       - run: test -s web/index.html && test -s web/studio.css && test -s dist/web/server.js
       - run: node scripts/check-docs.js

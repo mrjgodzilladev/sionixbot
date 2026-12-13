@@ -107,14 +107,22 @@ function applyErasurePlan(dbPath, plan, { failAfter = Infinity, registryPath = n
             const del = (sql, ...p) => { deleted += step(sql, ...p).changes; };
             const anon = (sql, ...p) => { anonymized += step(sql, ...p).changes; };
             // Ordem segura: votos -> registros dependentes -> registros próprios.
-            del('DELETE FROM suggestion_votes WHERE suggestion_id IN (SELECT id FROM suggestions WHERE guild_id=? AND author_id=?)', G, U);
+            {
+                const his = db.prepare('SELECT id FROM suggestions WHERE guild_id=? AND author_id=?').all(G, U);
+                const ownVotes = db.prepare('SELECT v.suggestion_id, v.vote FROM suggestion_votes v JOIN suggestions s ON s.id=v.suggestion_id WHERE s.guild_id=? AND v.user_id=?').all(G, U);
+                for (const ownVote of ownVotes) {
+                    const col = ownVote.vote === 'up' ? 'upvotes' : 'downvotes';
+                    step(`UPDATE suggestions SET ${col} = CASE WHEN ${col} > 0 THEN ${col} - 1 ELSE 0 END WHERE id=?`, ownVote.suggestion_id);
+                }
+            }
             del('DELETE FROM suggestion_votes WHERE user_id=? AND EXISTS (SELECT 1 FROM suggestions s WHERE s.id=suggestion_votes.suggestion_id AND s.guild_id=?)', U, G);
-            del('DELETE FROM suggestions WHERE guild_id=? AND author_id=?', G, U);
+            anon('UPDATE suggestions SET author_id=?, content=? WHERE guild_id=? AND author_id=?', ANON, '[conteúdo removido por solicitação de privacidade]', G, U);
             del('DELETE FROM poll_votes WHERE user_id=? AND EXISTS (SELECT 1 FROM polls p WHERE p.id=poll_votes.poll_id AND p.guild_id=?)', U, G);
             del('DELETE FROM giveaway_entries WHERE user_id=? AND EXISTS (SELECT 1 FROM giveaways g WHERE g.id=giveaway_entries.giveaway_id AND g.guild_id=?)', U, G);
             del('DELETE FROM warns WHERE guild_id=? AND user_id=?', G, U);
             del('DELETE FROM tickets WHERE guild_id=? AND user_id=?', G, U);
             del('DELETE FROM afk WHERE guild_id=? AND user_id=?', G, U);
+            del('DELETE FROM reminders WHERE guild_id=? AND user_id=?', G, U);
             anon('UPDATE warns SET moderator_id=? WHERE guild_id=? AND moderator_id=?', ANON, G, U);
             anon('UPDATE stats_mod SET alvo_id=? WHERE guild_id=? AND alvo_id=?', ANON, G, U);
             anon('UPDATE stats_mod SET moderator_id=? WHERE guild_id=? AND moderator_id=?', ANON, G, U);

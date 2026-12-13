@@ -60,3 +60,18 @@ concorrentes inseguras) — consequência agora explícita nos guias
 ("não crie hardlink entre DATA_DIRs"). `chmod` de `-wal/-shm` para 0600 no
 boot cobre o mesmo capítulo de permissões; criptografia segue lacuna do
 operador (ver `PRIVACY_REQUIREMENTS_REVIEW.md`).
+
+---
+
+## Adendo GOV-SIONIX-017A
+
+Estratégia decidida e documentada em `ENCRYPTION_INFRASTRUCTURE_REPORT.md`
+(SQLite nativo; volume do operador + backup cifrado com chave separada).
+O Doctor ganhou o check 7 (Proteção de armazenamento): OK apenas com sinal
+dm-crypt verificável; demais casos NÃO VERIFICADA honesto, com sinalização
+de outbox fora do DATA_DIR. Novos arquivos de coordenação com baixa
+sensibilidade: `.sionix-install-id` (UUID opaco da instalação, 0600) e
+`.sionix-outbox-owner` (hash SHA-256 dele no diretório da outbox) — vínculo
+de pertencimento contra reuso sequencial (SB-LOCK-004), sem dados pessoais.
+Backup criptografado ensaiado com GnuPG (sintético); ver
+`ENCRYPTED_BACKUP_VALIDATION_REPORT.md`.

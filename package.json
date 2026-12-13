@@ -20,7 +20,9 @@
     "benchmark": "npm run build && node --expose-gc scripts/benchmark.js",
     "test:e2e": "npm run build && playwright test",
     "benchmark:studio": "npm run build && node scripts/benchmark-studio.js",
-    "qa:engine": "npm run build && node scripts/qa-engine-run.js"
+    "qa:engine": "npm run build && node scripts/qa-engine-run.js",
+    "privacy:executor": "npm run build && node dist/privacy-executor.js",
+    "retention:plan": "npm run build && node dist/retention-plan.js"
   },
   "engines": {
     "node": ">=22.18.0 <23 || >=24.0.0 <25 || >=26.13.1 <27"

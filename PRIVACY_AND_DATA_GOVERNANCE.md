@@ -32,9 +32,10 @@ quando não for mais necessária, quando parar de operar, quando Discord pedir
 ou quando o usuário pedir (§5b); não compartilhar API Data com terceiros fora
 das exceções (service provider, exigência legal, direção expressa do usuário
 com prova) e, se receber dado por engano, avisar o Discord, apagar e provar
-(§5b); proteger com esforços comercialmente razoáveis **que incluem
-criptografia em repouso** (§5c) — sem qualificador: o operador deve avaliar o
-disco/cifra do host (nosso DB nasce com permissão default do processo, §5);
+(§5b); proteger com **esforços comercialmente razoáveis** — que **incluem**
+criptografia em repouso (§5c; correção GOV-017A: o qualificador
+"commercially reasonable efforts" existe e governa a obrigação, e
+"include" não é "somente"): o operador deve avaliar o disco/cifra do host;
 em incidentes, **notificar o Discord prontamente** sobre acesso não autorizado
 ou risco à segurança/integridade (+cooperar e remediar) e notificar usuários
 no que a lei exigir (§5c); tokens devem ficar criptografados onde acessíveis a
@@ -108,3 +109,19 @@ apenas em `scripts/` para testes sintéticos, fora do pacote de produção.
 Detalhes e limites (backups reintroduzem, Discord externo intocado) em
 `DATA_SUBJECT_ERASURE_REPORT.md`. Proteção em repouso e criptografia:
 `DATA_STORAGE_SECURITY_REPORT.md`.
+
+---
+
+## Adendo GOV-SIONIX-017A
+
+- Criptografia: decisão registrada — SQLite nativo preservado; proteção em
+  repouso por camada de infraestrutura do operador (volume) + backups
+  cifrados com chave separada; Doctor check 7 verifica sinais sem selo por
+  declaração. Detalhes: `ENCRYPTION_INFRASTRUCTURE_REPORT.md`.
+- Exclusão: o Privacy Executor administrativo foi implementado localmente
+  (plano vinculado ao estado + confirmação + lock + transação), validado
+  somente sobre fixtures sintéticas; G-16 parcial (ver
+  `PRIVACY_EXECUTOR_REPORT.md`). Nenhuma exclusão real foi executada.
+- Retenção: Retention Planner somente-leitura implementado; expurgo e
+  retenção automática seguem desautorizados (F1-RET-02 parcial).
+- SEC-HIST-01R: inalterado (ação manual do mantenedor).

@@ -85,3 +85,19 @@ reaplicação idempotente legítima é reconhecida pela revalidação
 transacional. A limitação estrutural permanece declarada: quem tem o
 repositório de desenvolvimento pode importar o módulo — o confinamento
 protege a interface distribuída, não é fronteira contra o detentor do código.
+
+---
+
+## Adendo GOV-SIONIX-017A
+
+O executor administrativo produtivo foi implementado
+(`src/core/privacy-executor.js`, CLI `privacy:executor`) com plano v2
+vinculado ao **conteúdo** (não só contagens), confirmação integral, lock,
+transação com rollback provado, bloqueio por impedimentos/outbox e recibo
+minimizado — validado exclusivamente sobre fixtures sintéticas (PE-01…35,
+`PRIVACY_EXECUTOR_QA_REPORT.md`). O motor experimental de `scripts/`
+permanece confinado e fora do pacote. **G-16: parcialmente atendido**
+(implementado+validado localmente); encerramento exige versão consolidada/
+distribuída e decisão do mantenedor. Nenhuma exclusão real foi executada;
+`secure_delete` é ligado apenas na conexão de aplicação, sem promessa de
+apagamento físico.

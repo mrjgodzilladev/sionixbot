@@ -33,8 +33,8 @@ const SAFE_SCRIPTS = [
     'scripts/run-tests.js', 'scripts/qa-engine-run.js', 'scripts/check-docs.js',
     'scripts/coverage-report.js', 'scripts/run-offline.js',
     'scripts/benchmark.js', 'scripts/benchmark-phase2.js', 'scripts/benchmark-profiles.js',
-    'scripts/benchmark-studio.js', 'scripts/stability-phase4.js',
-    'dist/doctor.js', 'dist/support-report.js', 'dist/privacy-plan.js',
+    'scripts/benchmark-studio.js', 'scripts/stability-phase4.js', 'scripts/benchmark-privacy.js',
+    'dist/doctor.js', 'dist/support-report.js', 'dist/privacy-plan.js', 'dist/privacy-executor.js', 'dist/retention-plan.js',
     'dist/data-cli.js', 'dist/web/demo.js',
 ];
 

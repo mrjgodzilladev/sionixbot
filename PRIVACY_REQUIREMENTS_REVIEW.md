@@ -31,3 +31,23 @@
 1. Aceitar formalmente a camada de criptografia do operador/documentada **ou** abrir projeto de cifra no produto (dependência+chaves+migração).
 2. Autorizar (ou não) o desenho do executor produtivo de exclusão com impedimentos (`jobs` pendentes etc.) recusando aplicação.
 3. Rotina de backups cifrados recomendada/no-go para contextos regulados.
+
+---
+
+## Adendo GOV-SIONIX-017A (fontes reconfirmadas em 2026-12-13)
+
+Matriz completa e papéis em `RELEASE_REQUIREMENTS_REPORT.md`. Mudanças de
+estado relevantes:
+
+- **Criptografia (decisão do mantenedor):** SQLite nativo preservado;
+  camada verificável = volume criptografado do operador + backup cifrado
+  (`age`/GnuPG) com chaves separadas. Banco ativo e backups com controles
+  separados. Ensaio GnuPG sintético PASS; `age` NOT_RUN neste host; ramo
+  OK do Doctor (dm-crypt real) NOT_RUN por falta de dispositivo descartável.
+- **Exclusão produtiva:** executor administrativo implementado e validado
+  com fixtures (PE-01…35); G-16 **parcial** — falta consolidação/
+  distribuição e decisão formal. Nenhuma exclusão real executada.
+- **Retenção:** planejador somente-leitura (RP-01…24 PASS); automática
+  desabilitada.
+- §5c lido corretamente: esforços comercialmente razoáveis que **incluem**
+  criptografia em repouso (sem apagar o qualificador nem o alcance).

@@ -245,3 +245,43 @@ spin de startup corrigido na causa (logger/redact), confinamento do motor
 por registro de fixtures, Doctor AVISO honesto sem lock. Suíte: 202 testes
 (host). Backlog consolidado do GOV-017 em `PRODUCTION_READINESS_ROADMAP.md`.
 Nenhum commit nesta etapa.
+
+
+---
+
+## GOV-SIONIX-016C — candidata consolidada (atualização local pós-push)
+
+Commit `61cbc8f` na `feature/sionixbot-v2` (push normal), CI remota verde
+com fases isoladas (push 49074265599 + PR 49074268492). Artefatos
+versionados locais regenerados de árvore limpa (produção 150 payloads
+SHA-256 `1dd9dee3…`; fonte SHA-256 `343bb961…`). Isolamento de testes,
+lifecycle de rede, outbox compartilhada impedida e confinamento
+experimental consolidados; backlog do GOV-017 em
+`PRODUCTION_READINESS_ROADMAP.md`. Nenhum commit adicional foi feito só
+para registrar estes números.
+
+
+---
+
+## GOV-SIONIX-016C — soak de 30 minutos concluído (registro local)
+
+Soak integral executado em container sem rede (1.801 s, 141.637 jobs, 0 falhas
+terminais, quick_check ok, RSS em platô ~119 MB). Série preservada em
+`artifacts/gov016-soak30.csv` (SHA-256 `c1db2777…`). O commit `61cbc8f` foi
+publicado antes do fim do soak (registrado no `GOV-SIONIX-016C.md`); o soak
+não altera o código commitado. Nenhum commit adicional por estes números.
+
+---
+
+## GOV-SIONIX-017A — privacidade, criptografia e governança (local, sem commit)
+
+Diff local sobre `61cbc8f` (não publicado): Privacy Executor + Retention
+Planner somente-leitura + Doctor check 7 + identidade de outbox + CI com
+E2E isolado + Knowledge Center (exclusão/backup/criptografia/política
+modelo) + 8 relatórios novos. Validação: suíte 256 (host 255 PASS + 1 skip
+`age`), matriz 22.18.0/22.24.0/24.0.0/24.24.0 em containers sem rede
+(250 PASS + 6 skips de ambiente), Playwright 8/8 em `--network none`,
+cobertura 77,8% linhas (5321/6842) · 83,7% funções (492/588). Pacote
+experimental dirty regenerado (160 payloads) sem substituir os artefatos
+versionados do 016C. **Nenhum commit/push** (aguarda deliberação). Detalhes
+em `GOV-SIONIX-017A.md` (local).

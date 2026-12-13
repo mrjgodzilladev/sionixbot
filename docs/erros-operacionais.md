@@ -66,3 +66,28 @@ O comando de privacidade desta versão **só planeja** (dry-run). A aplicação
 destrutiva está bloqueada em produção por desenho (ver
 `DATA_SUBJECT_ERASURE_REPORT.md`). Nenhum dado é apagado por esta ferramenta
 neste estado.
+
+## SB-LOCK-004 — Outbox pertence a outra instalação
+O marcador de pertencimento da outbox diverge da identidade desta
+instalação (reuso sequencial entre instalações independentes). Nada foi
+iniciado nem alterado. Aponte `AUDIT_OUTBOX_PATH` para um arquivo próprio
+(padrão: dentro do `DATA_DIR`) e reconcilie registros antigos manualmente
+em janela de manutenção. Nunca sobrescreva/apague o marcador na mão.
+
+## SB-PRIVACY-003 — Plano de exclusão inválido ou adulterado
+Estrutura/categorias/campos desconhecidos ou contagens divergentes do
+estado conferido. Nada foi alterado. Replaneje a partir do banco correto.
+
+## SB-PRIVACY-004 — Confirmação do plano ausente ou divergente
+A aplicação exige `--confirm` com o hash integral do `stateHash` do plano.
+Sem `--force` nesta ferramenta. Revise o plano e confirme deliberadamente.
+
+## SB-PRIVACY-006 — Plano desatualizado (estado mudou)
+O estado relevante (inclusive conteúdo com contagens iguais) divergiu do
+planejado, ou o plano pertence a outra instalação. Nada foi alterado.
+Replaneje e tente de novo.
+
+## SB-RET-001 — Retention Planner é somente leitura
+Qualquer tentativa de aplicar/purgar por esta ferramenta (flag ou
+variável) é recusada. Nada foi alterado. A retenção automática permanece
+desabilitada; manutenção efetiva exige processo próprio autorizado.

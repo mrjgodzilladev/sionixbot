@@ -96,3 +96,51 @@ relatórios da etapa). **G-02 deste diff: NOT_RUN** até autorização de
 push; **G-01/G-03/G-05/G-06/G-07/G-19** revalidados localmente sobre o diff
 (sem alteração de contagem: 13 aprovados, 2 condicionados, 5 pendentes).
 G-16 segue aberto por definição.
+
+
+## Pós-consolidação GOV-SIONIX-016C
+
+Commit `61cbc8f` publicado na branch candidata com CI verde **com
+isolamento obrigatório** nos dois eventos. Contagem inalterada:
+**13 aprovados, 2 condicionados, 5 pendentes**. Detalhes em
+`GOV-SIONIX-016C.md` (local).
+
+## Atualização GOV-SIONIX-017A (local, diff não publicado)
+
+Sem alteração de critérios formais. Leituras locais do diff:
+
+- **G-01/G-03/G-05/G-06/G-07/G-11/G-19:** revalidados localmente sobre o
+  diff (suíte 251; matriz containers; cobertura segregada; auditoria focada
+  da rodada — ver `GOV-SIONIX-017A.md`).
+- **G-02 deste diff: NOT_RUN** até autorização de consolidação (a CI verde
+  de `61cbc8f` cobre só aquele commit).
+- **G-16: PARCIAL** — executor implementado e validado com fixtures,
+  procedimento publicado nos guias, escopo/impedimentos/backup-externo
+  tratados; **não** encerrado: falta versão consolidada/distribuída e
+  decisão do mantenedor (procedimento "publicado e executável" só se
+  completa sobre a distribuição).
+- Criptografia tem matriz complementar em `RELEASE_REQUIREMENTS_REPORT.md`
+  (proteção efetiva por instalação continua exigindo demonstração).
+- Contagem local: **13 aprovados, 3 condicionados (G-15, G-16, G-18),
+  4 pendentes (G-12, G-13, G-14, G-20)** — G-16 migra de pendente para
+  condicionado-parcial sem inflar aprovados.
+
+## Atualização GOV-SIONIX-017AC — reconciliação por camada (pré-commit)
+
+Camadas separadas (V4-017A-05): **(1)** commit publicado `61cbc8f` — CI
+verde histórica (runs 49074265599/49074268492); **(2)** diff GOV-017A local
+— validado localmente; **(3)** diff GOV-017AC final — suíte de 270 testes
+(host 269 PASS + 1 skip `age`; containers 22.18.0/22.24.0/24.0.0/24.24.0
+258 PASS + 12 skips de ambiente nomeados);
+**(4)** novo commit + CI do SHA efetivo — pendentes até o push autorizado;
+**(5)** distribuição versionada de árvore limpa — gerada após o commit;
+**(6)** requisitos produtivos por instalação (infra criptografada, política
+da aplicação, contato, SEC-HIST-01R) — abertos por desenho.
+
+- **G-02 deste diff: NOT_RUN** (a aprovação histórica de `61cbc8f` não se
+  transporta para a working tree).
+- **G-16:** implementação + validação sintética + procedimento documentado
+  cumpridos localmente; o encerramento formal exige a camada (4)+(5)
+  (executor versionado e distribuído na candidata) — até lá, **parcial**.
+- Contagem pré-commit inalterada: **13 aprovados, 3 condicionados
+  (G-15, G-16, G-18), 4 pendentes (G-12, G-13, G-14, G-20)**.

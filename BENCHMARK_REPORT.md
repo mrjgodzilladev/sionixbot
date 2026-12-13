@@ -185,3 +185,17 @@ Startup do núcleo 3,66 ms · fila simulada 500 jobs 64,5 ms · RSS inicial
 lock acquire+release ≈0,1 ms. Perfis e soak de 5 min em pacote separado
 (`PERFORMANCE_AND_RESISTANCE_REPORT.md`): sem crescimento monotônico
 observado na janela; nenhuma proteção removida por performance.
+
+
+**Soak 30 min (GOV-016C):** RSS 83,2 → 118,9 MB (platô após warm-up), heap
+19,9 → 22,4 MB, 141.637 jobs, 0 falhas terminais. Detalhes e série temporal em
+`PERFORMANCE_AND_RESISTANCE_REPORT.md` / `artifacts/gov016-soak30.csv`.
+
+**Benchmarks GOV-017A (privacidade, fixtures sintéticas, `scripts/benchmark-privacy.js`):**
+planejamento de exclusão mediana 4,25 ms (200 registros do titular) / 83,64 ms (20 mil) /
+430,01 ms (100 mil); aplicação sintética 3,8 / 115,25 / 608,69 ms (3 reps cada);
+retention-plan 1,32 / 21,24 / 89,85 ms (5 reps). Medidos sobre o código final
+GOV-017AC (após ALTA-A1/A2/B1 e V4-017A-01). Tempos de fixture local —
+não são metas nem previsão de latência em produção; validações não foram
+enfraquecidas para melhorar tempos. Detalhes em
+`PRIVACY_EXECUTOR_QA_REPORT.md`.

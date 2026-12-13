@@ -41,3 +41,7 @@ Só então, com o bot **parado**, aponte `data/` (ou `DATA_DIR`) para o restaura
 | Instância duplicada | Encerre uma corretamente (Ctrl+C/SIGTERM), revise fila/outbox e efeitos externos duplicados |
 
 Depois de **qualquer** restore/rollback: revise no Discord o que aconteceu depois do backup (bans aplicados, tickets resolvidos, cargos alterados) — o banco local não volta sozinho no Discord. E se um usuário pediu exclusão depois do backup, reaplique o planejamento antes de retomar (backups reintroduzem dados).
+
+## Backup criptografado
+
+Cifrar o arquivo de backup (age/GnuPG) com chave separada dos dados: procedimento completo em [backup-criptografado](../privacidade/backup-criptografado.md). Backup em claro só deve existir dentro do volume já protegido.

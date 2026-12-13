@@ -74,3 +74,15 @@ SB-LOCK-001 sob instância ativa); backup online segue sem lock por desenho.
 Exclusão individual **não** remove dados de backups: restaurar cópia
 anterior reintroduz registros (demonstrado em teste) — procedimento de
 replanejamento pós-restore em `DATA_SUBJECT_ERASURE_REPORT.md`.
+
+---
+
+## Adendo GOV-SIONIX-017A — backup criptografado
+
+O backup operacional (`npm run data -- backup`, destino `wx` 0600) deve ser
+cifrado com ferramenta consolidada (`age` preferencialmente; GnuPG
+simétrico equivalente) com chave separada dos dados, verificado por
+restauração de teste em arquivo novo. Ensaio sintético GnuPG aprovado
+(round-trip, chave errada/adulteração/truncamento recusados); `age` segue
+NOT_RUN no host de ensaio até instalação da ferramenta. Procedimento
+completo: `docs/privacidade/backup-criptografado.md`.

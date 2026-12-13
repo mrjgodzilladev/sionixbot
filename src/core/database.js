@@ -3,6 +3,7 @@ const log = require('./logger');
 const { createStore } = require('./store');
 const { ensureDataDir, resolveDataDir, assessDataDir, statDbFile } = require('./data-dir');
 const { acquireInstanceLock, lockRefusalError } = require('./instance-lock');
+const { getOrCreateInstallId, ensureOutboxOwner } = require('./install-identity');
 const fs = require('node:fs');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -67,6 +68,42 @@ if (process.env.AUDIT_OUTBOX_PATH) {
         }
     }
 }
+// Identidade de instalação + pertencimento da outbox (GOV-017A §25.3): a
+// guarda acima impede uso simultâneo; este vínculo impede a reutilização
+// sequencial da outbox de OUTRA instalação (replay cruzado após a parada).
+// Marcador divergente nunca é sobrescrito/removido automaticamente.
+let installId;
+try {
+    installId = getOrCreateInstallId(dataDir);
+} catch (error) {
+    instanceLock.release();
+    outboxGuard?.release();
+    throw new Error(`SB-LOCK-002 — Não foi possível estabelecer a identidade desta instalação (${error.message}). Nada foi iniciado.`, { cause: error });
+}
+{
+    const effectiveOutboxDir = process.env.AUDIT_OUTBOX_PATH
+        ? path.resolve(path.dirname(process.env.AUDIT_OUTBOX_PATH))
+        : path.resolve(dataDir);
+    let owner;
+    try {
+        owner = ensureOutboxOwner(effectiveOutboxDir, installId);
+    } catch (error) {
+        instanceLock.release();
+        outboxGuard?.release();
+        throw new Error(`SB-LOCK-002 — Não foi possível verificar o pertencimento da outbox em ${effectiveOutboxDir} (${error.message}). Nada foi iniciado.`, { cause: error });
+    }
+    if (owner.refused) {
+        instanceLock.release();
+        outboxGuard?.release();
+        throw new Error(
+            `SB-LOCK-004 — A outbox em ${effectiveOutboxDir} pertence a outra instalação (identidade divergente). ` +
+            'Por segurança, registros de auditoria de outra instalação nunca são reaproveitados: ' +
+            'aponte AUDIT_OUTBOX_PATH para um arquivo próprio desta instalação (padrão: dentro do DATA_DIR) ' +
+            'e reconcilie manualmente qualquer registro antigo em janela de manutenção. ' +
+            'Nenhum arquivo foi movido, apagado ou alterado.',
+        );
+    }
+}
 if (assess.fresh && resolved.explicit) {
     log.warn(`Instalação nova: o banco será criado em ${targetDb}. Se você esperava dados existentes (volume trocado/desmontado), PARE, restaure um backup verificado no caminho correto e só então continue.`);
 }
@@ -94,6 +131,7 @@ try {
 } catch { /* permissão é defesa adicional; o diretório 0700 continua a barreira principal */ }
 store.instanceLock = instanceLock;
 store.outboxGuard = outboxGuard;
+store.installId = installId;
 // Outbox fora do DATA_DIR fica sob guarda própria (adquirida acima): o aviso
 // permanece para o operador entender o desenho escolhido.
 if (process.env.AUDIT_OUTBOX_PATH && outboxGuard) {

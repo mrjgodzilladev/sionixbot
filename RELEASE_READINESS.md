@@ -96,3 +96,14 @@ limitado), matriz Node final reexecutada, jornadas integrais locais e
 resistência de 5 minutos sem crescimento monotônico. Seguem abertos os
 gates externos (integração real, Studio real, LICENSE na default,
 SEC-HIST-01R, exclusão produtiva, publicação). Ver `GOV-SIONIX-016.md`.
+
+---
+
+## Adendo GOV-SIONIX-017A (local)
+
+O diff local implementa o Privacy Executor administrativo (validado só com
+fixtures), o Retention Planner somente-leitura e a verificação de
+criptografia de infraestrutura (Doctor check 7), com suíte 251 e matriz
+Node em containers sem rede. G-16 segue **parcial** (sem publicação); CI do
+diff **NOT_RUN** até autorização de commit/push. Nenhuma exclusão real,
+integração real ou retenção automática em qualquer etapa.

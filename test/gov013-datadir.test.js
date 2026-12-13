@@ -87,8 +87,20 @@ test('integration: DATA_DIR without database refuses when legacy database exists
     if (!existsSync(repoDb)) {
         const dataDirPath = join(__dirname, '..', 'data');
         createdDataDir = !existsSync(dataDirPath);
-        mkdirSync(dataDirPath, { recursive: true });
-        writeFileSync(repoDb, Buffer.alloc(4096, 3));
+        try {
+            mkdirSync(dataDirPath, { recursive: true });
+            writeFileSync(repoDb, Buffer.alloc(4096, 3));
+        } catch (error) {
+            // GOV-017AC/V4-017A-03: em container rootless com uid mapeado ≠
+            // dono do volume do checkout, a fixture legada em data/ (0700 do
+            // dono real) é inacessível — limitação do harness/ambiente, não
+            // do produto (o mesmo teste passa no host e como root-mapeado).
+            if (error.code === 'EACCES' || error.code === 'EPERM') {
+                t.skip('fixture legada inacessível por mapeamento de usuário do container (ambiente, não produto)');
+                return;
+            }
+            throw error;
+        }
         createdLegacy = true;
         t.after(() => {
             rmSync(repoDb, { force: true });

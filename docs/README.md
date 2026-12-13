@@ -23,6 +23,8 @@ Ordem canônica: instalar → criar a aplicação → preencher o `.env` → Doc
 - [Doctor e diagnóstico](./manutencao/doctor.md) · [Support Report](./manutencao/support-report.md)
 - [Erros operacionais (catálogo)](./erros-operacionais.md) · [Incidentes](./incidentes.md)
 - [Privacidade: o que fica, onde fica, como pedir exclusão](./privacidade/dados-pessoais.md)
+- [Exclusão individual assistida (operador)](./privacidade/exclusao-administrativa.md) · [Retenção: planejamento somente leitura](./privacidade/retencao-planejamento.md) · [Backup criptografado](./privacidade/backup-criptografado.md) · [Modelo de política de privacidade](./privacidade/modelo-politica-privacidade.md)
+- [Criptografia de infraestrutura](./seguranca/criptografia-infraestrutura.md)
 - [Desinstalar e transferir a administração](./manutencao/desinstalacao-e-transferencia.md)
 - [Avaliação para empresas](./empresas/avaliacao.md)
 

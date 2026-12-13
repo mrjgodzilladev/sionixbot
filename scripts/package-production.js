@@ -12,7 +12,14 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const ART = path.join(ROOT, 'artifacts');
 const STAGING = path.join(ART, 'prod-staging');
-const TAR = path.join(ART, 'sionixbot-production.tar.gz');
+// Nome do artefato parametrizável para não sobrescrever pacotes versionados
+// anteriores (BAIXA-F1/GOV-017A): SIONIX_PROD_TAR_NAME=<nome>.tar.gz
+const TAR_NAME = (() => {
+    const name = process.env.SIONIX_PROD_TAR_NAME || 'sionixbot-production.tar.gz';
+    if (!/^[^/\\]+\.tar\.gz$/.test(name)) throw new Error(`SIONIX_PROD_TAR_NAME inválido: ${name}`);
+    return name;
+})();
+const TAR = path.join(ART, TAR_NAME);
 
 function run(cmd, args, opts = {}) {
     const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', ...opts });
@@ -55,7 +62,7 @@ function main() {
     copy('dist');
     copy('web');
     for (const f of ['package-lock.json', '.env.example', 'config.example.json', 'LICENSE', 'README.md', 'MIGRATION_GUIDE.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md']) copy(f);
-    for (const f of ['docs/migracao.md', 'docs/permissoes.md', 'docs/configuracao.md', 'docs/privacidade.md', 'docs/retencao.md', 'docs/dashboard.md', 'docs/autenticacao.md', 'docs/arquitetura.md', 'docs/validacao.md', 'docs/IMPLEMENTATION-STATUS.md', 'docs/erros-operacionais.md', 'docs/incidentes.md', 'docs/ADR-V2.md', 'docs/AUDIT-V2.md', 'docs/LEGACY-AUDIT.md']) copy(f);
+    for (const f of ['docs/migracao.md', 'docs/permissoes.md', 'docs/configuracao.md', 'docs/privacidade.md', 'docs/retencao.md', 'docs/dashboard.md', 'docs/autenticacao.md', 'docs/arquitetura.md', 'docs/validacao.md', 'docs/IMPLEMENTATION-STATUS.md', 'docs/erros-operacionais.md', 'docs/incidentes.md', 'docs/ADR-V2.md', 'docs/AUDIT-V2.md', 'docs/LEGACY-AUDIT.md', 'docs/privacidade/modelo-politica-privacidade.md', 'docs/privacidade/exclusao-administrativa.md', 'docs/privacidade/retencao-planejamento.md', 'docs/privacidade/backup-criptografado.md', 'docs/seguranca/criptografia-infraestrutura.md']) copy(f);
     if (fs.existsSync(path.join(ROOT, 'docs/hospedagem.md'))) copy('docs/hospedagem.md');
     // Knowledge Center essencial (GOV-015): guias do usuário, sem relatórios de governança.
     for (const dir of ['inicio', 'instalacao', 'configuracao', 'comandos', 'studio', 'atualizacao', 'manutencao', 'seguranca', 'privacidade', 'suporte', 'empresas', 'desenvolvimento', 'assets']) {
@@ -74,6 +81,8 @@ function main() {
             doctor: 'node dist/doctor.js',
             'support:report': 'node dist/support-report.js',
             'privacy:plan': 'node dist/privacy-plan.js',
+            'privacy:executor': 'node dist/privacy-executor.js',
+            'retention:plan': 'node dist/retention-plan.js',
             data: 'node dist/data-cli.js',
             'commands:register': 'node dist/register.js',
         },
@@ -126,11 +135,11 @@ function main() {
 
     run('tar', ['czf', TAR, '-C', STAGING, '.']);
     const tarHash = sha256File(TAR);
-    fs.writeFileSync(TAR + '.sha256', `${tarHash}  sionixbot-production.tar.gz\n`);
+    fs.writeFileSync(TAR + '.sha256', `${tarHash}  ${TAR_NAME}\n`);
 
     const manifestOk = verifySums(STAGING);
     console.log(JSON.stringify({
-        tar: 'artifacts/sionixbot-production.tar.gz',
+        tar: `artifacts/${TAR_NAME}`, tarName: TAR_NAME,
         tarSha256: tarHash,
         tarBytes: fs.statSync(TAR).size,
         payloadFiles: payload.length,

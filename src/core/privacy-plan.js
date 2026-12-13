@@ -27,11 +27,12 @@ const CATEGORIES = [
     { id: 'tickets.closedBy', label: 'Tickets fechados por ele (closed_by)', action: 'anonymize', sql: "SELECT count(*) c FROM tickets WHERE guild_id=? AND closed_by=?" },
     { id: 'tempbans.user', label: 'Tempbans registrados (legado ou atuais)', action: 'retain-review', sql: "SELECT count(*) c FROM tempbans WHERE guild_id=? AND user_id=?" },
     { id: 'afk.user', label: 'Status AFK', action: 'delete', sql: "SELECT count(*) c FROM afk WHERE guild_id=? AND user_id=?" },
-    { id: 'suggestions.author', label: 'Sugestões de autoria dele', action: 'delete', sql: "SELECT count(*) c FROM suggestions WHERE guild_id=? AND author_id=?" },
+    { id: 'suggestions.author', label: 'Sugestões de autoria dele (conteúdo redigido e autoria desvinculada; votos de terceiros preservados)', action: 'anonymize', sql: "SELECT count(*) c FROM suggestions WHERE guild_id=? AND author_id=?" },
     { id: 'suggestionVotes.user', label: 'Votos em sugestões', action: 'delete', sql: "SELECT count(*) c FROM suggestion_votes v JOIN suggestions s ON s.id=v.suggestion_id WHERE s.guild_id=? AND v.user_id=?" },
     { id: 'pollVotes.user', label: 'Votos em enquetes', action: 'delete', sql: "SELECT count(*) c FROM poll_votes v JOIN polls p ON p.id=v.poll_id WHERE p.guild_id=? AND v.user_id=?" },
     { id: 'giveaways.host', label: 'Sorteios hospedados por ele (registro compartilhado)', action: 'retain-review', sql: "SELECT count(*) c FROM giveaways WHERE guild_id=? AND host_id=?" },
     { id: 'giveawayEntries.user', label: 'Participações em sorteios', action: 'delete', sql: "SELECT count(*) c FROM giveaway_entries e JOIN giveaways g ON g.id=e.giveaway_id WHERE g.guild_id=? AND e.user_id=?" },
+    { id: 'reminders.user', label: 'Lembretes legados (tabela reminders, retida pela migração v2)', action: 'delete', sql: "SELECT count(*) c FROM reminders WHERE guild_id=? AND user_id=?", needsReminders: true },
     { id: 'jobs.pendingUser', label: 'Jobs pendentes/em execução do usuário', action: 'retain-review', sql: "SELECT count(*) c FROM jobs WHERE guild_id=? AND status IN ('pending','running') AND json_valid(payload) AND json_extract(payload,'$.userId')=?", needsJobs: true },
     { id: 'jobs.terminalUser', label: 'Jobs terminais do usuário (histórico operacional)', action: 'retain-review', sql: "SELECT count(*) c FROM jobs WHERE guild_id=? AND status IN ('done','failed','cancelled') AND json_valid(payload) AND json_extract(payload,'$.userId')=?", needsJobs: true },
 ];
@@ -39,9 +40,12 @@ const CATEGORIES = [
 function collectCategoryCounts(db, guildId, userId) {
     const counts = {};
     const hasJobs = !!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='jobs'").get();
+    const hasReminders = !!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='reminders'").get();
     for (const cat of CATEGORIES) {
         // Bancos pré-v2 (legado 2.1.0) não têm tabela jobs por definição: 0.
-        counts[cat.id] = cat.needsJobs && !hasJobs ? 0 : db.prepare(cat.sql).get(guildId, userId).c;
+        if (cat.needsJobs && !hasJobs) { counts[cat.id] = 0; continue; }
+        if (cat.needsReminders && !hasReminders) { counts[cat.id] = 0; continue; }
+        counts[cat.id] = db.prepare(cat.sql).get(guildId, userId).c;
     }
     // Votos recebidos nas sugestões DELE (apagadas junto na aplicação futura):
     counts['suggestions.receivedVotes'] = db.prepare(
@@ -101,7 +105,7 @@ function buildErasurePlan(dbPath, { guildId, userId, outboxPath } = {}) {
         const categories = CATEGORIES.map(cat => ({
             id: cat.id, label: cat.label, action: cat.action, count: counts[cat.id],
         }));
-        categories.push({ id: 'suggestions.receivedVotes', label: 'Votos recebidos nas sugestões dele', action: 'delete-with-suggestions', count: counts['suggestions.receivedVotes'] });
+        categories.push({ id: 'suggestions.receivedVotes', label: 'Votos recebidos nas sugestões dele (preservados com o registro compartilhado)', action: 'retain-review', count: counts['suggestions.receivedVotes'] });
         categories.push({ id: 'outbox.matches', label: 'Entradas no outbox de auditoria (não tocadas sem reconciliação)', action: 'manual', count: outboxMatches });
         categories.push({ id: 'discord.external', label: 'Conteúdo/ações no Discord (mensagens, canais, bans)', action: 'external', count: null });
         const impediments = categories.filter(c => c.action === 'retain-review' && c.count > 0).map(c => c.id);
@@ -127,4 +131,4 @@ function buildErasurePlan(dbPath, { guildId, userId, outboxPath } = {}) {
     }
 }
 
-module.exports = { buildErasurePlan, collectCategoryCounts, fingerprintOf, CATEGORIES };
+module.exports = { buildErasurePlan, collectCategoryCounts, fingerprintOf, countOutboxMatches, CATEGORIES };

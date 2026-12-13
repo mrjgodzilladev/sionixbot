@@ -118,8 +118,8 @@ test('doctor JSON: stable shape, exit code mirrors summary, no secrets', (t) => 
     assert.equal(res.status, 0, res.stderr);
     const doc = JSON.parse(res.stdout);
     assert.equal(doc.tool, 'sionixbot-doctor');
-    assert.equal(doc.checks.length, 6);
-    assert.deepEqual(doc.checks.map(c => c.id), [1, 2, 3, 4, 5, 6]);
+    assert.equal(doc.checks.length, 7);
+    assert.deepEqual(doc.checks.map(c => c.id), [1, 2, 3, 4, 5, 6, 7]);
     assert.ok(doc.checks.every(c => ['OK', 'AVISO', 'ERRO', 'NAO_VERIFICADO', 'BLOQUEADO'].includes(c.status)));
     assert.equal(doc.exitCode, 0);
     assert.ok(!res.stdout.includes(CANARY));
@@ -243,4 +243,41 @@ test('doctor check2: Studio enabled with public http origin -> ERRO', (t) => {
     assert.equal(res.status, 1, res.stdout);
     assert.match(res.stdout, /STUDIO_ORIGIN/);
     assert.ok(!res.stdout.includes('segredo-fake'));
+});
+
+test('V4-017A-02: mount classification helpers (fixture mounts: crypt, mapper, nested/bind longest-prefix, name-only crypt)', () => {
+    const { parseMounts, mountForPath, signalForMount } = require('../dist/doctor');
+    const mounts = parseMounts([
+        '/dev/sda1 / ext4 rw',
+        '/dev/mapper/vg0-lvm /mnt/plain ext4 rw',
+        '/dev/mapper/cryptdata /mnt/cryptvol ext4 rw',
+        '/dev/mapper/cryptdata /mnt/cryptvol/bind ext4 rw',
+        'cryptshare /mnt/nameonly fuse rw',
+        '/dev/sdb1 /mnt/cryptvol/bind/sub xfs rw',
+    ].join('\n'));
+    assert.equal(signalForMount(mountForPath(mounts, '/mnt/cryptvol/dados')), 'VERIFICADA_NO_ESCOPO');
+    assert.equal(signalForMount(mountForPath(mounts, '/mnt/cryptvol/bind/sub/dados')), 'SEM_SINAL', 'nested mount mais específico (xfs) vence o pai criptografado');
+    assert.equal(signalForMount(mountForPath(mounts, '/mnt/plain/dados')), 'DEVICE_MAPPER_SEM_CIFRA');
+    assert.equal(signalForMount(mountForPath(mounts, '/mnt/nameonly/dados')), 'SEM_SINAL', 'nome com crypt fora de /dev/mapper não é prova');
+    assert.equal(signalForMount(mountForPath(mounts, '/etc')), 'SEM_SINAL');
+    assert.equal(signalForMount(null), 'INDETERMINADO');
+    assert.equal(mountForPath(mounts, '/inexistente-fora-dos-mounts').target, '/', 'caminho absoluto sempre resolve no mount mais longo aplicável (aqui /)');
+    assert.equal(mountForPath([], '/qualquer'), null);
+    assert.equal(mountForPath(mounts, 'caminho-relativo'), null);
+});
+
+test('V4-017A-02: check 7 reports per-surface (database, external outbox, backups) without raw device names', (t) => {
+    const { root } = makeRoot(t);
+    mkdirSync(join(root, 'backups'), { recursive: true });
+    const outboxDir = join(root, 'outbox-fora');
+    mkdirSync(outboxDir, { recursive: true });
+    const res = runDoctor(root, { AUDIT_OUTBOX_PATH: join(outboxDir, 'audit-outbox.jsonl') }, ['--json']);
+    const doc = JSON.parse(res.stdout);
+    const c7 = doc.checks.find(c => c.id === 7);
+    assert.equal(c7.status, 'AVISO');
+    assert.match(c7.detail, /banco \(DATA_DIR\)/);
+    assert.match(c7.detail, /outbox externa/);
+    assert.match(c7.detail, /backups/);
+    assert.ok(!/\/dev\/mapper\/\S+/.test(c7.detail), 'nome cru de dispositivo nunca aparece');
+    assert.ok(!c7.detail.includes(CANARY));
 });

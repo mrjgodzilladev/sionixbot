@@ -32,3 +32,7 @@ O Doctor é **offline e somente-leitura quanto aos seus dados**: não conecta no
 ## O que o Doctor NÃO faz
 
 Não valida token contra o Discord (offline por desenho), não comprova que um volume continuará existindo amanhã, não verifica integridade de backup só pela existência dele, e não substitui o backup — ele aponta onde está o problema e o que fazer.
+
+## Proteção de armazenamento (check 7)
+
+O Doctor verifica sinais de criptografia do volume do `DATA_DIR` e sinaliza outbox fora do diretório de dados. Detalhes e procedimento: [criptografia de infraestrutura](../seguranca/criptografia-infraestrutura.md).

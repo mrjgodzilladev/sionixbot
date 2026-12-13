@@ -295,3 +295,17 @@ de proteção em repouso e avaliação de criptografia em
 - Motor experimental de exclusão com registro de fixtures por hash
   (pertencimento + nascimento), recusa de pré-v2 e de caminho padrão.
 - Sem dependências novas; nenhuma credencial real em ensaio algum.
+
+---
+
+## Adendo GOV-SIONIX-017A
+
+- Privacy Executor administrativo implementado localmente (plano v2 por
+  hash de conteúdo, confirmação integral, lock+transação, bloqueio por
+  impedimentos/outbox, recibo minimizado); execução apenas sintética.
+  Retention Planner somente-leitura. Doctor check 7 de proteção de
+  armazenamento (sinais verificáveis; nunca selo por declaração).
+  Identidade de instalação/outbox contra reuso sequencial (SB-LOCK-004).
+- Backup criptografado ensaiado com GnuPG sobre fixtures (`age` NOT_RUN
+  neste host). Sem dependências novas; nenhuma credencial real em ensaio.
+- SEC-HIST-01R e F1-RET-02 (expurgo) inalterados.

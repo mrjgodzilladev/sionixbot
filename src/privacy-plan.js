@@ -17,7 +17,7 @@ function main() {
     assertSupportedRuntime();
     const args = process.argv.slice(2);
     if (args.includes('apply') || args.includes('--apply') || args.includes('--force') || args.includes('--execute')) {
-        console.error('SB-PRIVACY-001 — A aplicação de exclusão está bloqueada nesta versão (somente planejamento). Nenhum dado foi alterado.');
+        console.error('SB-PRIVACY-001 — Este planejador é somente leitura (dry-run). A exclusão individual assistida ocorre exclusivamente pelo Privacy Executor administrativo (privacy:executor plan/apply, com plano vinculado ao estado e confirmação deliberada). Nenhum dado foi alterado.');
         process.exitCode = 1;
         return;
     }

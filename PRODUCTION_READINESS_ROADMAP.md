@@ -99,3 +99,22 @@ Classificação: **defeito confirmado** · hipótese · limitação · risco res
 | DIST-PUB | Publicação: LICENSE na default (trivial no merge), canal privado de segurança confirmado, link de contato legítimo, assinatura/autenticidade, decisão de release | G-14/G-18/G-20 | Pendências de publicação | Alta na hora do release | Release autorizada com checksums/SBOM/notas | Decisão explícita do mantenedor |
 
 Dependências: V4-016-02 facilita ensaios de VAL-EXT; RES-014C-02 depende do desenho de exclusividade já existente; P0-7 depende de decisão jurídica do operador-modelo; DIST-PUB depende de G-14/G-15 resolvidos ou aceitos.
+
+---
+
+## Encaminhamento GOV-017A → GOV-017B (planejamento, sem execução)
+
+Concluído localmente no 017A: executor (G-16 parcial), retenção somente
+leitura, estratégia/verificação de criptografia, backup cifrado ensaiado
+(GnuPG), residuais V4-FINAL-01…05 reconciliados, pacote experimental dirty.
+
+**Dependências reais do GOV-017B (integração controlada futura):**
+candidata versionada (commit/push autorizados) **antes** de qualquer ensaio
+externo; infraestrutura criptografada demonstrável; política de privacidade
+da aplicação preenchida pelo operador + contato real monitorado; aplicação
+Discord dedicada e guilds descartáveis sob autorização específica;
+credenciais futuras fora de repositório; matriz INT-01…50 reais; OAuth real
+do Studio; procedimentos de limpeza das guilds de teste; critérios de
+parada (qualquer vazamento/escopo errado interrompe); autorizações separadas
+por ambiente. SEC-HIST-01R segue como ação manual do mantenedor. Nada disso
+foi iniciado.

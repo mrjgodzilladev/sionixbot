@@ -238,11 +238,48 @@ test('shared AUDIT_OUTBOX_PATH outside DATA_DIR is refused for the second instal
     assert.match(b.stderr + b.stdout, /SB-LOCK-003/);
     a.kill('SIGTERM');
     await new Promise(r => a.on('close', r));
+    // GOV-017A §25.3: reutilização SEQUENCIAL por outra instalação também é
+    // recusada (identidade da outbox) — nada é reaproveitado/movido/apagado.
     const b2 = spawnSync(process.execPath, [CHILD, 'boot'], {
         env: { ...childEnv(dadosB), AUDIT_OUTBOX_PATH: sharedOutbox }, encoding: 'utf8', timeout: 30000,
     });
-    assert.equal(b2.status, 0, b2.stderr);
-    assert.match(b2.stdout, /BOOT_OK/);
+    assert.notEqual(b2.status, 0, b2.stderr);
+    assert.match(b2.stderr + b2.stdout, /SB-LOCK-004/);
+});
+
+test('same installation reboots with its own custom outbox (owner identity matches)', async (t) => {
+    const dir = fixture(t);
+    const dados = join(dir, 'inst-unica');
+    const sharedOutbox = join(dir, 'outbox-propria', 'audit-outbox.jsonl');
+    const ready = join(dir, 'ready2.txt');
+    const env = { ...childEnv(dados), AUDIT_OUTBOX_PATH: sharedOutbox };
+    const a = spawn(process.execPath, [CHILD, 'hold', ready], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+    t.after(() => { try { a.kill('SIGKILL'); } catch { /* ok */ } });
+    await waitReady(a, ready);
+    a.kill('SIGTERM');
+    await new Promise(r => a.on('close', r));
+    const again = spawnSync(process.execPath, [CHILD, 'boot'], { env, encoding: 'utf8', timeout: 30000 });
+    assert.equal(again.status, 0, again.stderr + again.stdout);
+    assert.match(again.stdout, /BOOT_OK/);
+});
+
+test('foreign outbox owner marker is never overwritten or deleted on refusal (SB-LOCK-004)', (t) => {
+    const dir = fixture(t);
+    const dados = join(dir, 'inst-nova');
+    const outboxDir = join(dir, 'outbox-alheia');
+    mkdirSync(outboxDir, { recursive: true });
+    const marker = join(outboxDir, '.sionix-outbox-owner');
+    const markerContent = JSON.stringify({ v: 1, installIdHash: 'f'.repeat(64), createdAt: '2026-01-01T00:00:00.000Z' }) + '\n';
+    writeFileSync(marker, markerContent, { mode: 0o600 });
+    const outboxFile = join(outboxDir, 'audit-outbox.jsonl');
+    writeFileSync(outboxFile, '{"opId":"registro-alheio"}\n', { mode: 0o600 });
+    const res = spawnSync(process.execPath, [CHILD, 'boot'], {
+        env: { ...childEnv(dados), AUDIT_OUTBOX_PATH: outboxFile }, encoding: 'utf8', timeout: 30000,
+    });
+    assert.notEqual(res.status, 0);
+    assert.match(res.stderr + res.stdout, /SB-LOCK-004/);
+    assert.equal(readFileSync(marker, 'utf8'), markerContent, 'marcador intacto');
+    assert.equal(readFileSync(outboxFile, 'utf8'), '{"opId":"registro-alheio"}\n', 'registros intactos');
 });
 
 test('shutdown releases lock even when closeStore or destroyClient fail', async () => {

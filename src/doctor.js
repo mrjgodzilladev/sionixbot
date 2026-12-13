@@ -36,6 +36,38 @@ function humanLabel(status) {
     return { OK: 'OK', AVISO: 'AVISO', ERRO: 'ERRO', NAO_VERIFICADO: 'NÃO VERIFICADO', BLOQUEADO: 'BLOQUEADO' }[status] || status;
 }
 
+
+// --- Proteção de armazenamento: helpers puros (testáveis com fixtures) ---
+// Sinal forte = dispositivo /dev/mapper/*crypt* cobrindo o caminho. Nome com
+// "crypt" fora de /dev/mapper NÃO é prova; mapper sem indicação de cifra
+// também não. Ausência de /proc/mounts = indeterminado (nunca ausência de
+// cifra presumida).
+function parseMounts(text) {
+    return String(text || '').split('\n').map(line => {
+        const f = line.trim().split(/\s+/);
+        if (f.length < 3) return null;
+        return { source: f[0], target: f[1].replace(/\\040/g, ' '), fstype: f[2] };
+    }).filter(Boolean);
+}
+
+function mountForPath(mounts, realPath) {
+    let best = null;
+    for (const m of mounts || []) {
+        const t = m.target;
+        if (realPath === t || realPath.startsWith(t.endsWith('/') ? t : t + '/')) {
+            if (!best || t.length > best.target.length) best = m;
+        }
+    }
+    return best;
+}
+
+function signalForMount(mount) {
+    if (!mount) return 'INDETERMINADO';
+    if (/^\/dev\/mapper\//.test(mount.source) && /crypt/i.test(mount.source)) return 'VERIFICADA_NO_ESCOPO';
+    if (/^\/dev\/mapper\//.test(mount.source)) return 'DEVICE_MAPPER_SEM_CIFRA';
+    return 'SEM_SINAL';
+}
+
 function main() {
     const args = process.argv.slice(2);
     const json = args.includes('--json');
@@ -292,6 +324,62 @@ function main() {
             status === 'ERRO' ? 'Complete a instalação (build/dependências) antes de iniciar o bot.' : null);
     }
 
+    // ---------- Check 7: Proteção de armazenamento (por superfície) ----------
+    // Cada domínio de armazenamento é classificado separadamente
+    // (GOV-017AC V4-017A-02): OK global somente se TODAS as superfícies
+    // avaliadas tiverem sinal verificável; evidência parcial é AVISO com o
+    // retrato por superfície — nunca OK presumido por uma única superfície.
+    {
+        const notes = [];
+        let status = 'AVISO';
+        if (!dataDir) {
+            notes.push('sem diretório de dados válido para avaliar a proteção do volume');
+        } else {
+            let realDir = path.resolve(dataDir);
+            try { realDir = fs.realpathSync(realDir); } catch { /* usa o resolvido */ }
+            let mounts = null;
+            try { mounts = parseMounts(fs.readFileSync('/proc/mounts', 'utf8')); } catch { mounts = null; }
+            const surfaces = [{ name: 'banco (DATA_DIR)', dir: realDir, shown: disp(dataDir) }];
+            const outboxEnv = env.AUDIT_OUTBOX_PATH;
+            if (outboxEnv) {
+                const outboxDir = path.resolve(path.dirname(outboxEnv));
+                let outboxReal = outboxDir;
+                try { outboxReal = fs.realpathSync(outboxDir); } catch { /* mantém resolvido */ }
+                if (outboxReal !== realDir) surfaces.push({ name: 'outbox externa', dir: outboxReal, shown: disp(outboxDir) });
+            }
+            const backupsDir = path.join(root, 'backups');
+            if (fs.existsSync(backupsDir)) {
+                let backupsReal = backupsDir;
+                try { backupsReal = fs.realpathSync(backupsDir); } catch { /* mantém */ }
+                surfaces.push({ name: 'backups', dir: backupsReal, shown: disp(backupsDir) });
+            }
+            let allVerified = surfaces.length > 0;
+            for (const surf of surfaces) {
+                const mount = mounts ? mountForPath(mounts, surf.dir) : null;
+                const signal = signalForMount(mount);
+                if (signal === 'VERIFICADA_NO_ESCOPO') {
+                    notes.push(`${surf.name} (${surf.shown}): VERIFICADA NO ESCOPO — dm-crypt em ${disp(mount.target)} (confirme escopo/chaves com \`lsblk\`/\`cryptsetup status\` no host)`);
+                } else {
+                    allVerified = false;
+                    if (signal === 'INDETERMINADO') {
+                        notes.push(`${surf.name} (${surf.shown}): NÃO VERIFICADA — nenhum sinal pôde ser determinado neste ambiente (ausência de evidência não é evidência de ausência)`);
+                    } else if (signal === 'DEVICE_MAPPER_SEM_CIFRA') {
+                        notes.push(`${surf.name} (${surf.shown}): NÃO VERIFICADA — device-mapper sem indicação de cifra em ${disp(mount.target)}`);
+                    } else {
+                        notes.push(`${surf.name} (${surf.shown}): NÃO VERIFICADA — mount ${mount.fstype} em ${disp(mount.target)} sem sinal de criptografia`);
+                    }
+                }
+            }
+            status = allVerified ? 'OK' : 'AVISO';
+            if (allVerified && surfaces.length > 1) {
+                notes.push('todas as superfícies avaliadas estão sobre volume criptografado; cópias fora desses caminhos (snapshots, exports) não são cobertas por este check');
+            }
+            notes.push('permissões 0700/0600 não equivalem a criptografia; chaves nunca devem ficar junto do dado protegido');
+        }
+        add(7, 'Proteção de armazenamento', status, notes.join('. ') + '.',
+            'Verifique com as ferramentas do host (`lsblk -o NAME,TYPE,FSTYPE,MOUNTPOINTS`, `cryptsetup status <dispositivo>` no Linux; BitLocker/FileVault nas plataformas respectivas) e documente o resultado — backups devem ser criptografados separadamente.');
+    }
+
     const summary = { OK: 0, AVISO: 0, ERRO: 0, NAO_VERIFICADO: 0, BLOQUEADO: 0 };
     for (const c of checks) summary[c.status] = (summary[c.status] || 0) + 1;
     const exitCode = summary.ERRO > 0 ? 1 : (summary.BLOQUEADO > 0 ? 2 : 0);
@@ -321,4 +409,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { inPolicy, parseDotEnv };
+module.exports = { inPolicy, parseDotEnv, parseMounts, mountForPath, signalForMount };
