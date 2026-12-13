@@ -3,6 +3,7 @@ const { base } = require('../../core/embed');
 const { aguardar } = require('../../core/cooldown');
 const config = require('../../core/config');
 const db = require('../../core/database');
+const { evaluateGatewayHealth } = require('../../core/gateway-health');
 
 function formatarTempo(ms) {
     const s = Math.floor((ms || 0) / 1000);
@@ -30,7 +31,10 @@ module.exports = {
         // guild: só ele vê contagens globais (V4-F3-01).
         const operator = !!process.env.STUDIO_OPERATOR_ID && interaction.user.id === process.env.STUDIO_OPERATOR_ID;
         const memoria = process.memoryUsage();
-        const ping = client.ws?.ping >= 0 ? Math.round(client.ws.ping) : null;
+        // Saúde por shard (#11626): isReady()/ws.status agregados podem
+        // permanecer "pronto" após desconexão; quem manda é cada shard.
+        const gateway = evaluateGatewayHealth(client);
+        const ping = gateway.pingMs;
 
         let banco = 'indisponível';
         let pendencias = [];
@@ -82,9 +86,20 @@ module.exports = {
             pendencias.push('diagnóstico do banco indisponível');
         }
 
-        const pronto = client.isReady();
+        const pronto = gateway.operational;
+        const rotuloConexao = pronto
+            ? `conectado${ping !== null ? ` · ${ping} ms` : ''}`
+            : gateway.level === 'syncing'
+                ? `conectado (sincronizando guilds)${ping !== null ? ` · ${ping} ms` : ''}`
+                : gateway.level === 'connecting' || gateway.level === 'resuming'
+                    ? 'reconectando'
+                    : gateway.level === 'destroyed'
+                        ? 'encerrado'
+                        : gateway.level === 'disconnected'
+                            ? 'desconectado'
+                            : 'inicializando';
         const saude = !pronto
-            ? 'inicializando'
+            ? rotuloConexao
             : pendencias.length
                 ? `operacional com pendências: ${pendencias.join('; ')}`
                 : 'operacional';
@@ -94,7 +109,7 @@ module.exports = {
             descricao: `**Saúde:** ${saude}\nNo ar há **${formatarTempo(client.uptime)}**.`,
             tipo: pendencias.length || !pronto ? 'aviso' : 'info',
             campos: [
-                { name: 'Conexão', value: pronto ? `conectado${ping !== null ? ` · ${ping} ms` : ''}` : 'inicializando', inline: true },
+                { name: 'Conexão', value: rotuloConexao, inline: true },
                 { name: 'Memória (heap/RSS)', value: `${(memoria.heapUsed / 1048576).toFixed(1)} / ${(memoria.rss / 1048576).toFixed(1)} MB`, inline: true },
                 { name: 'Banco local', value: banco, inline: true },
                 ...diagnostico,

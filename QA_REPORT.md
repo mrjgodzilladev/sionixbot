@@ -362,3 +362,9 @@ testes** — host 269 PASS + 1 SKIP (`age`), containers `--network none`
 ver `GOV-SIONIX-017AC.md`); uid mapeado 1000:
 264 PASS + 6 SKIP, 0 FAIL (skip nomeado do harness rootless). Cobertura
 final: **77,9% linhas (5374/6896) · 84,0% funções (497/592)**.
+
+**Complemento de regressão GOV-017B (offline, local):** saúde do Gateway por shard (`src/core/gateway-health.js`, regressão #11626) integrada ao `/status`; Gateway falso local reproduz #11640 (destroy pendente no handshake) e valida a race de shutdown existente — `test/shutdown-fake-gateway.test.js`. Suíte: **282 testes** (281 PASS + 1 SKIP `age`); Node **24.17.0** validado em container (270 PASS + 12 SKIP de ambiente, 0 FAIL); cobertura **78,1% linhas (5453/6979) · 84,2% funções (505/600)**. Detalhes: `GOV-SIONIX-017B-REGRESSION.md`.
+
+**Fechamento de regressão GOV-017B (local):** suíte de **289 testes** (288 PASS + 1 SKIP `age` no host; Node 24.17.0 em container: 277 PASS + 12 SKIP, 0 FAIL). Saúde por shard reutilizada em `/status`, `/ping`, `/botinfo` e no gate do Studio; shutdown com cancelamento forçado provado contra Gateway falso local. Cobertura **78,4% linhas (5523/7049) · 83,8% funções (514/613)**. Detalhes e correções em `GOV-SIONIX-017B-REGRESSION.md` (seção de fechamento).
+
+**Remediação GOV-017B (local):** achados F-01…F-10 da auditoria independente corrigidos — cancelamento forçado verificado do Gateway, orçamento global único de shutdown, saúde por níveis com gate estrito do Studio. Suíte **294 testes** (host 293 PASS + 1 SKIP; 24.17.0/22.18.0 em containers sem rede verdes), cobertura **78,0% (5604/7188) · 84,2% (528/627)**. Detalhes em `GOV-SIONIX-017B-REGRESSION.md`.

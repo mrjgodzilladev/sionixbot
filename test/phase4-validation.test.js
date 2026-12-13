@@ -227,7 +227,7 @@ test('embed happy path publishes after confirmation; non-HTTPS image is rejected
 
 test('ping and 8ball answer; nuke and snipe stay explicitly unavailable', async () => {
     const config = { ...baseConfig({}), forGuild: () => ({}) };
-    const client = { ws: { ping: 42 } };
+    const client = { ws: { ping: 42 }, isReady: () => true };
     {
         const { cmd, cleanup } = loadCmd('../dist/commands/util/ping', { '../dist/core/config': config }, ['../dist/core/embed', '../dist/core/cooldown']);
         try {

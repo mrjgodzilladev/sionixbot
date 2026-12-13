@@ -1,10 +1,11 @@
 const { ChannelType, PermissionFlagsBits: P } = require('discord.js');
 const { closeTicket } = require('../modules/tickets/close');
 const { readSettings } = require('../core/guild-settings');
+const { evaluateGatewayHealth } = require('../core/gateway-health');
 
 function discordAccess(client, appId, store) {
     return {
-        ready: () => client.isReady() && client.application.id === appId,
+        ready: () => evaluateGatewayHealth(client).operational && client.application?.id === appId,
         guilds: () => client.guilds.cache.values(),
         async closeTicket(id, ticketId, userId) {
             const guild = client.guilds.cache.get(id);

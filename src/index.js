@@ -2,7 +2,7 @@ const log = require('./core/logger');
 const { Client, GatewayIntentBits, Options } = require('discord.js');
 const config = require('./core/config');
 const { loadCommands, loadEvents } = require('./core/loader');
-const { createShutdown } = require('./core/lifecycle');
+const { createShutdown, destroyClientBounded, SHUTDOWN_BUDGET_MS } = require('./core/lifecycle');
 
 async function main() {
     require('./core/runtime-policy').assertSupportedRuntime();
@@ -35,19 +35,31 @@ async function main() {
     });
     let studioStartup;
     const stop = createShutdown({
-        destroyClient: async () => {
+        destroyClient: async (remainingMs) => {
+            const left = () => (typeof remainingMs === 'function' ? remainingMs() : SHUTDOWN_BUDGET_MS);
             try {
                 const stopStudio = await studioStartup?.catch(() => undefined);
-                await stopStudio?.();
-            } finally {
-                // Logout/reconexão pendente não pode segurar o encerramento:
-                // destroy limitado (o timer absoluto de exit() é o backstop).
-                await Promise.race([
-                    Promise.resolve(client.destroy()),
-                    new Promise(resolve => { const t = setTimeout(resolve, 5000); t.unref?.(); }),
-                ]);
-            }
+                if (stopStudio) {
+                    // Teto derivado do orçamento global (reserva p/ o destroy):
+                    // stopStudio travado não pode consumir o shutdown inteiro.
+                    const studioMs = Math.max(0, left() - 7000);
+                    let studioTimer;
+                    await Promise.race([
+                        Promise.resolve(stopStudio()).catch(() => {}),
+                        new Promise(resolve => { studioTimer = setTimeout(resolve, studioMs); studioTimer.unref?.(); }),
+                    ]).finally(() => clearTimeout(studioTimer));
+                }
+            } catch { /* Studio é best-effort; o Gateway segue abaixo */ }
+            // Logout/reconexão pendente não pode segurar o encerramento:
+            // destroy limitado COM cancelamento forçado verificado (#11640);
+            // exit() com o mesmo orçamento é o backstop final do processo.
+            const result = await destroyClientBounded(client, {
+                timeoutMs: Math.min(5000, Math.max(300, left() - 2500)),
+                forceMs: Math.max(200, Math.min(2000, left() - 1200)),
+            });
+            if (result.error) throw result.error;
         },
+        budgetMs: SHUTDOWN_BUDGET_MS,
         stopJobs: () => scheduler.parar(),
         closeStore: () => db.raw.close(),
         releaseLock: () => { db.instanceLock?.release(); db.outboxGuard?.release(); },
@@ -61,7 +73,7 @@ async function main() {
         }
         stopping = true;
         process.exitCode = code;
-        const deadline = setTimeout(() => process.exit(process.exitCode || 1), 20_000);
+        const deadline = setTimeout(() => process.exit(process.exitCode || 1), SHUTDOWN_BUDGET_MS);
         deadline.unref();
         try {
             await stop();

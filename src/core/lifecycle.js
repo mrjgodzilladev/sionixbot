@@ -53,23 +53,36 @@ async function drainInFlight(timeoutMs = 5000) {
 /**
  * @typedef {Object} ShutdownOptions
  * @property {() => (Promise<void>|void)} [stopJobs] Para o agendador e drena jobs.
- * @property {() => (Promise<void>|void)} [destroyClient] Para Studio/Discord.
+ * @property {(remainingMs: () => number) => (Promise<void>|void)} [destroyClient]
+ *   Para Studio/Discord; recebe o orçamento restante (ms) para compor seus
+ *   próprios tetos sem exceder o orçamento global.
  * @property {() => void} [closeStore] Fecha o SQLite (penúltimo).
  * @property {() => void} [releaseLock] Libera a exclusividade operacional (sempre por último, após o store).
- * @property {number} [drainTimeoutMs] Limite da drenagem de jobs/operações.
+ * @property {number} [drainTimeoutMs] Tetos por fase da drenagem de jobs/operações.
+ * @property {number} [budgetMs] Orçamento GLOBAL do encerramento (todas as fases somadas).
  */
 
-// Ordem segura de encerramento:
-// 1) parar o agendador e drenar tarefas em andamento (com limite de tempo);
-// 2) destruir o cliente Discord (o Studio é parado dentro de destroyClient);
+// Orçamento global único (#F-05): as fases compartilham UM deadline, em vez
+// de somarem tetos individuais. O default alinha com o timer absoluto de
+// exit() em index.js (SHUTDOWN_BUDGET_MS), que é apenas o backstop final.
+const SHUTDOWN_BUDGET_MS = 20_000;
+
+// Ordem segura de encerramento (dentro do orçamento global):
+// 1) parar o agendador e drenar tarefas em andamento;
+// 2) destruir o cliente Discord (o Studio é parado dentro de destroyClient,
+//    com teto derivado do orçamento restante);
 // 3) fechar o SQLite;
 // 4) liberar a exclusão operacional por último (nunca antes dos dependentes).
+// Esgotado o orçamento, close/release ainda executam (finally) e o erro é
+// registrado — o processo nunca anuncia conclusão limpa com erro pendente.
 /** @param {ShutdownOptions} options */
-function createShutdown({ destroyClient, stopJobs, closeStore, releaseLock, drainTimeoutMs = 10_000 }) {
+function createShutdown({ destroyClient, stopJobs, closeStore, releaseLock, drainTimeoutMs = 10_000, budgetMs = SHUTDOWN_BUDGET_MS }) {
     let shutdown;
     return function stop() {
         state.stopping = true;
         shutdown ??= (async () => {
+            const deadline = Date.now() + budgetMs;
+            const remainingMs = () => Math.max(0, deadline - Date.now());
             let firstError;
             const remember = (error) => { firstError ??= error; };
 
@@ -77,15 +90,16 @@ function createShutdown({ destroyClient, stopJobs, closeStore, releaseLock, drai
                 if (stopJobs) {
                     let timedOut = false;
                     let timer;
+                    const cap = Math.min(drainTimeoutMs, remainingMs());
                     await Promise.race([
                         Promise.resolve().then(() => stopJobs()),
                         new Promise(resolve => {
-                            timer = setTimeout(() => { timedOut = true; resolve(); }, drainTimeoutMs);
+                            timer = setTimeout(() => { timedOut = true; resolve(); }, cap);
                             timer.unref?.();
                         }),
                     ]).finally(() => clearTimeout(timer));
                     if (timedOut) {
-                        log.error(`Drenagem de tarefas excedeu ${drainTimeoutMs} ms; prosseguindo com o encerramento (tarefas restantes serão recuperadas na próxima inicialização).`);
+                        log.error(`Drenagem de tarefas excedeu seu teto dentro do orçamento global; prosseguindo (tarefas restantes serão recuperadas na próxima inicialização).`);
                     }
                 }
             } catch (error) {
@@ -93,16 +107,16 @@ function createShutdown({ destroyClient, stopJobs, closeStore, releaseLock, drai
             }
 
             try {
-                const drained = await drainInFlight(drainTimeoutMs);
+                const drained = await drainInFlight(Math.min(drainTimeoutMs, remainingMs()));
                 if (!drained) {
-                    log.error(`Operações em andamento excederam a janela de drenagem de ${drainTimeoutMs} ms; prosseguindo (resíduo registrado em ARCHITECTURE_REVIEW).`);
+                    log.error(`Operações em andamento excederam a janela de drenagem dentro do orçamento global; prosseguindo (resíduo registrado em ARCHITECTURE_REVIEW).`);
                 }
             } catch (error) {
                 remember(error);
             }
 
             try {
-                if (destroyClient) await destroyClient();
+                if (destroyClient) await destroyClient(remainingMs);
             } catch (error) {
                 remember(error);
             } finally {
@@ -124,4 +138,79 @@ function createShutdown({ destroyClient, stopJobs, closeStore, releaseLock, drai
     };
 }
 
-module.exports = { createShutdown, isStopping, resetLifecycleForTests, trackOperation, drainInFlight, inFlightCount };
+const sleepMs = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+// Destroy limitado COM cancelamento forçado verificado (#11640, F-01/F-02):
+// Promise.race sozinho NÃO cancela o destroy subjacente. Sequência provada
+// contra o @discordjs/ws 1.2.3 instalado (sondas com gateway falso local):
+// 1) race do destroy normal (timeoutMs);
+// 2) em timeout OU rejeição: snapshot dos shards internos
+//    (`client.ws._ws.strategy.shards` — superfície real dos shards do
+//    @discordjs/ws; os wrappers do discord.js não têm destroy/socket);
+// 3) destroy do manager (`_ws.destroy`) com teto forceMs — é a ação que
+//    efetivamente desarma reconexões;
+// 4) terminate() dos sockets internos remanescentes (backstop);
+// 5) verificação de quiescência: nenhum socket interno em CONNECTING/OPEN;
+//    se algum persistir, termina de novo e, persistindo, retorna erro
+//    visível (nunca sucesso silencioso).
+// Rejeição do destroy normal é preservada como `error` no retorno e também
+// entra no caminho forçado — nunca é confundida com sucesso limpo.
+async function destroyClientBounded(client, { timeoutMs = 5000, forceMs = 2000 } = {}) {
+    let timer;
+    let destroyError = null;
+    const destroyPromise = Promise.resolve().then(() => client.destroy()).catch(error => { destroyError = error; });
+    const timedOut = await Promise.race([
+        destroyPromise.then(() => false),
+        new Promise(resolve => { timer = setTimeout(() => resolve(true), timeoutMs); timer.unref?.(); }),
+    ])
+        .finally(() => clearTimeout(timer));
+    if (!timedOut && !destroyError) return { forced: false };
+
+    const innerShards = () => {
+        try { return [...(client.ws?._ws?.strategy?.shards?.values?.() || [])]; } catch { return []; }
+    };
+    const snapshot = innerShards();
+    let forceTimer;
+    const raceForce = (promise) => Promise.race([
+        Promise.resolve(promise).catch(() => {}),
+        new Promise(resolve => { forceTimer = setTimeout(resolve, forceMs); forceTimer.unref?.(); }),
+    ]).finally(() => clearTimeout(forceTimer));
+
+    const manager = client.ws?._ws;
+    if (manager && typeof manager.destroy === 'function') {
+        await raceForce(manager.destroy({ code: 1000, reason: 'shutdown timeout' }));
+    } else if (timedOut) {
+        destroyError ??= new Error('manager interno do Gateway indisponivel para cancelamento forcado');
+    }
+    const terminateAll = () => {
+        for (const inner of snapshot) {
+            try { inner.connection?.terminate?.(); } catch { /* best-effort */ }
+        }
+        // Re-snapshot: shards criados durante a janela também são terminados.
+        for (const inner of innerShards()) {
+            if (!snapshot.includes(inner)) {
+                try { inner.connection?.terminate?.(); } catch { /* best-effort */ }
+            }
+        }
+    };
+    terminateAll();
+    const isLive = (inner) => {
+        const rs = inner?.connection?.readyState;
+        return rs === 0 /* CONNECTING */ || rs === 1 /* OPEN */;
+    };
+    for (let attempt = 0; attempt < 4; attempt++) {
+        const live = [...snapshot, ...innerShards().filter(s => !snapshot.includes(s))].filter(isLive);
+        if (!live.length) break;
+        terminateAll();
+        await sleepMs(120);
+        if (attempt === 3) {
+            destroyError ??= new Error('sockets do Gateway permaneceram abertos apos o cancelamento forcado');
+        }
+    }
+    // Captura rejeição tardia do destroy original (pode assentar só depois
+    // da força, com os sockets mortos) sem esperar indefinidamente.
+    await Promise.race([destroyPromise, sleepMs(Math.min(forceMs, 500))]);
+    return { forced: true, error: destroyError || undefined };
+}
+
+module.exports = { createShutdown, destroyClientBounded, isStopping, resetLifecycleForTests, trackOperation, drainInFlight, inFlightCount, SHUTDOWN_BUDGET_MS };
