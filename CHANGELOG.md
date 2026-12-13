@@ -2,6 +2,14 @@
 
 ## Não lançado — candidata 3.0.0 em desenvolvimento
 
+Qualidade, organização e distribuição (GOV-018):
+
+- `/tempban` agora confirma no Discord quando a chamada de banimento falha no meio (mesmo padrão do `/softban`): banido confirmado segue o fluxo com a revisão agendada; não banido cancela com erro honesto; falha dupla de rede mantém a revisão e registra auditoria "não confirmado" em vez de fingir sucesso.
+- O registro de comandos no Discord passa a **remover comandos obsoletos** da guild (antes, um comando renomeado/removido persistia órfão no servidor para sempre).
+- README refeito como porta de entrada (requisitos, instalação rápida, comandos, limites honestos), `LEIA-ME.txt` reescrito como tutorial completo do zero (31 etapas, sem promessas de ambientes não testados), dez guias de entrada em `docs/` (QUICKSTART, INSTALL, HOSTING, CONFIGURATION, COMMANDS, DEVELOPMENT, ARCHITECTURE, TROUBLESHOOTING, UPDATING, BACKUP-RESTORE) e um exemplo de comando público mantido por teste (`examples/comando-abracar.js`).
+- Removidos módulos órfãos sem nenhum chamador (`transcript`, cache de mensagens apagadas) — o comportamento de não coletar conteúdo de mensagens apagadas/editadas permanece.
+- Nota de proveniência do pacote de produção agora reflete a realidade da árvore (limpa ou suja) em vez de afirmar sujeira fixa.
+
 Trabalho contínuo de estabilização e experiência (Fases 1–3 da iniciativa Quality & Experience), ainda sem release:
 
 - Correções críticas: autorização e notificações de tickets, unicidade de ticket aberto, módulos respeitados em todos os pontos de entrada, sorteios com estados terminais consistentes, auditoria de moderação recuperável (outbox idempotente), softban recuperável, encerramento ordenado com drenagem e AutoMod sem falsas confirmações.
