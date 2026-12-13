@@ -120,3 +120,23 @@ Nenhuma regressão material atribuível à Fase 3 (mudanças são de mensagens,
 diagnósticos por contagem e CSS/JS do Studio, fora dos caminhos quentes medidos).
 Cobertura re-medida sobre a suíte de 80 testes (pré-testes da Fase 3):
 **linhas 65,2% · funções 70,2%** — ver `QA_REPORT.md` para a medição final.
+
+## Adendo GOV-SIONIX-010 — baseline pré/pós QA Engine
+
+O engine vive em `qa-engine/` + `test/` (código de teste, fora do bundle de
+produção): nenhum caminho quente do produto mudou. Medições comparáveis:
+
+| Métrica (mediana de 3) | Pré-engine | Pós-engine |
+| --- | --- | --- |
+| Startup (`benchmark.js`) | 3,57 ms | 3,49 ms |
+| Fila simulada 500 jobs | 62,24 ms (61,3–71,3) | 64,96 ms |
+| Leitura SQLite mediana | 0,0173 ms | 0,0172 ms |
+| CPU ociosa | 2,1 ms/2,5 s | 1,83 ms/2,5 s |
+| RSS inicial | ≈69,9 MB | equivalente (pacote idêntico de produção) |
+
+Δ dentro da variância entre execuções; nenhuma regressão atribuível (o código
+de produção não foi tocado nesta etapa). Métricas do usuário Recicle
+(82,13 MB reportados pelo bot vs. RSS real de processo, banco 88 KB,
+37 comandos, hospedagem 6,3% de 1.000 MB) são relatos de ambiente real —
+não benchmarks controlados: neste ambiente, RSS ocioso ≈70 MB, banco novo
+≈184 KiB lógicos (176–184 KiB conforme páginas) e 39 comandos registrados.

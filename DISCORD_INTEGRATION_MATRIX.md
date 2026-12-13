@@ -69,7 +69,7 @@ pré-condições, permissões, ação, esperado, observado, evidência, status.
 | INT-38 | Avisos/histórico | Consultas escopadas por guild (sem vazamento) |
 | INT-39 | Jobs por guild | Lembretes/tempbans executam no contexto da guild de origem |
 | INT-40 | Studio: troca rápida A→B c/ resposta atrasada | Cliente descarta a resposta antiga (sem vazamento visual) |
-| INT-41 | Segunda guild sem bot | Comandos/Studio não enxergam a guild não autorizada |
+| INT-41 | Segunda guild **sem o bot** (criada pelo mantenedor, bot nunca entra) | O bot não lista nem atua nessa guild; o Studio não a oferece. É ausência verificável, **não** execução cross-guild — diferente dos testes sintéticos de isolamento (INT-33…40) |
 
 ## Grupo 6 — Resiliência
 
@@ -96,3 +96,58 @@ pré-condições, permissões, ação, esperado, observado, evidência, status.
 
 Status inicial de todos: **NOT_RUN**. Nenhum cenário é dado como aprovado sem
 execução evidenciada em ambiente de teste autorizado.
+
+## Classificação GOV-SIONIX-010 (fonte: qa-engine/scenarios.js)
+
+| ID | Classe | Executor sintético no QA Engine |
+| --- | --- | --- |
+| INT-01 | Real automatizável | — |
+| INT-02 | Real automatizável | — |
+| INT-03 | Sintético local | — (contrato SYN-INTENTS; boot real aguarda ambiente) |
+| INT-04 | Real automatizável | — |
+| INT-05 | Real automatizável | — |
+| INT-06 | Sintético local | — |
+| INT-07 | Real automatizável | — |
+| INT-08 | Sintético local | — |
+| INT-09 | Sintético local | — |
+| INT-10 | Sintético local | — |
+| INT-11 | Sintético local | — |
+| INT-12 | Sintético local | — |
+| INT-13 | Sintético local | — |
+| INT-14 | Sintético local | — |
+| INT-15 | Sintético local | — |
+| INT-16 | Sintético local | — |
+| INT-17 | Sintético local | — |
+| INT-18 | Sintético local | — |
+| INT-19 | Sintético local | — |
+| INT-20 | Sintético local | — |
+| INT-21 | Sintético local | — |
+| INT-22 | Sintético local | — |
+| INT-23 | Sintético local | sim (store lock_state) |
+| INT-24 | Sintético local | — |
+| INT-25 | Sintético local | — |
+| INT-26 | Sintético local | sim (hierarquia) |
+| INT-27 | Sintético local | — |
+| INT-28 | Sintético local | — |
+| INT-29 | Sintético local | sim (overwrite) |
+| INT-30 | Sintético local | — |
+| INT-31 | Sintético local | — |
+| INT-32 | Sintético local | — |
+| INT-33 | Sintético local | sim (settings) |
+| INT-34 | Sintético local | sim (tickets) |
+| INT-35 | Sintético local | — |
+| INT-36 | Sintético local | — |
+| INT-37 | Sintético local | — |
+| INT-38 | Sintético local | sim (warns) |
+| INT-39 | Sintético local | sim (jobs) |
+| INT-40 | Sintético local | — |
+| INT-41 | Real automatizável | — |
+| INT-42 | Sintético local | — |
+| INT-43 | Sintético local | sim (lease) |
+| INT-44 | Sintético local | — |
+| INT-45 | Sintético local | — |
+| INT-46 | Sintético local | sim (injeção de falha) |
+| INT-47 | Sintético local | — |
+| INT-48 | Sintético local | — |
+| INT-49 | Sintético local | sim (outbox/replay) |
+| INT-50 | Sintético local | — |

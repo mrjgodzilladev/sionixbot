@@ -63,7 +63,11 @@ SEC-HIST-01R (Fase 0) permanece `OPEN` em todos os relatórios.
 | F4-V4-08 | /setup é diagnóstico+guia, não assistente completo; módulos só via Studio | `src/commands/config/config.js` (`/config setmodulo`), `src/commands/config/setup.js` | `test/phase4-validation.test.js` (setmodulo) | FIXED |
 | F4-V4-09 | Conteúdo do pacote candidato | `DISTRIBUTION_REPORT.md`, `artifacts/sionixbot-candidate.tar.gz` + manifesto | varredura + instalação limpa (103 testes no pacote) | FIXED |
 | F4-V4-10 | Instalação limpa sem dependências ocultas | pacote extraído em dir temporário: ci+build+testes+demo 200 | validação registrada | FIXED |
-| F1-RET-02 | Política de retenção/rotação aprovada e aplicada | `docs/retencao.md` (proposta) | — | OPEN (aguarda aprovação do mantenedor) |
+| GOV10-QA-01 | Skill compartilhada de QA | `.agents/skills/sionixbot-qa/SKILL.md` | revisão V4 (pendente) | FIXED |
+| GOV10-QA-02 | QA Engine offline (simulador, preflight, runner, cleanup) | `qa-engine/*.js` | `test/qa-engine.test.js` (9) | FIXED |
+| GOV10-QA-03 | Matriz INT-01…50 classificada + INT-41 corrigido | `DISCORD_INTEGRATION_MATRIX.md`, `qa-engine/scenarios.js` | runner standalone (11 PASS, 39 NOT_RUN) | FIXED |
+| GOV10-QA-04 | Baseline/perf pré-pós engine sem regressão | `BENCHMARK_REPORT.md` (adendo) | benchmarks 3× pré/pós | FIXED |
+| F1-RET-02 | Política aprovada como diretriz; implementação não autorizada | `docs/retencao.md` | — | OPEN (implementação) |
 | SEC-HIST-01R | Objetos históricos ainda recuperáveis por hash via API do GitHub | `SECURITY_REPORT.md` (Fase 0) | verificação manual pós-purge | OPEN (dono) |
 
 Notas de escopo preservadas:

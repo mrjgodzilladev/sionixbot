@@ -28,11 +28,34 @@ module.exports = {
         alvo = action.target;
 
         const moderator = isSlash ? interaction.user : message.author;
+        let banError = null;
         try {
             await alvo.ban({ reason: `${motivo} | Por: ${moderator.tag}` });
         } catch (err) {
-            const embed = erro(`Não consegui banir essa pessoa. O Discord deve estar me bloqueando. Detalhe: \`${err.message}\``);
-            return safeReply(ctx, { embeds: [embed] });
+            banError = err;
+        }
+        if (banError) {
+            // Resultado externo desconhecido (rede/5xx/timeout): o ban pode ter
+            // aterrissado mesmo com o erro local. Conferir o estado real antes
+            // de afirmar qualquer coisa ao moderador.
+            const networkCodes = ['ECONNRESET', 'ETIMEDOUT', 'ECONNREFUSED', 'EAI_AGAIN', 'ENOTFOUND', 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT'];
+            const unknownResult = (banError.status >= 500)
+                || networkCodes.includes(banError.code) || networkCodes.includes(banError.cause?.code)
+                || ['AbortError', 'TimeoutError'].includes(banError.name) || ['AbortError', 'TimeoutError'].includes(banError.cause?.name);
+            let landed = false;
+            if (unknownResult) {
+                const current = await alvo.guild.bans.fetch({ user: alvo.id, force: true }).catch(() => null);
+                landed = !!current;
+            }
+            if (!landed) {
+                if (unknownResult) {
+                    await finalizeModeration({ store: db, client, guildId: alvo.guild.id, moderatorId: moderator.id,
+                        targetId: alvo.id, action: 'ban-unconfirmed', reason: motivo, moderatorUser: moderator, targetUser: alvo.user, extra: 'Resultado externo desconhecido; verificar no Discord' });
+                    return safeReply(ctx, { embeds: [erro('Não consegui confirmar se o banimento foi aplicado (falha de rede ou do servidor do Discord). Verifique a lista de banidos antes de repetir a ação.')] });
+                }
+                const embed = erro(`Não consegui banir essa pessoa. O Discord deve estar me bloqueando. Detalhe: \`${banError.message}\``);
+                return safeReply(ctx, { embeds: [embed] });
+            }
         }
         // A ação no Discord já aconteceu: falha da auditoria nunca vira
         // "não consegui banir" para o moderador.

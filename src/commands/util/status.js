@@ -43,7 +43,7 @@ module.exports = {
             const scopedFailed = db.raw.prepare("SELECT count(*) AS c FROM jobs WHERE guild_id=? AND status='failed'").get(guildId).c;
             const scopedReviews = db.raw.prepare("SELECT count(*) AS c FROM jobs WHERE guild_id=? AND outcome='review_required'").get(guildId).c;
             if (scopedFailed > 0) pendencias.push(`${scopedFailed} tarefa(s) falhada(s) neste servidor`);
-            if (scopedReviews > 0) pendencias.push(`${scopedReviews} revisão(ões) manual(is) pendente(s) neste servidor`);
+            if (scopedReviews > 0) pendencias.push(`${scopedReviews} revisão(ões) manual(is) registrada(s) neste servidor`);
             const jobs = db.raw.prepare("SELECT status, count(*) AS c FROM jobs GROUP BY status").all();
             const jobMap = Object.fromEntries(jobs.map(j => [j.status, j.c]));
             const reviews = db.raw.prepare("SELECT count(*) AS c FROM jobs WHERE outcome='review_required'").get().c;
@@ -68,11 +68,11 @@ module.exports = {
                     { name: 'Módulos', value: `Atendimento: ${settings.modules?.tickets === false ? 'desativado' : 'ativo'} · Sorteios: ${settings.modules?.giveaway === false ? 'desativado' : 'ativo'} · Moderação de mensagens: ${settings.modules?.automod === false ? 'desativado' : 'ativo'}`, inline: false },
                     { name: 'Intents ausentes', value: missing.length ? missing.join(', ') : 'nenhuma essencial ausente', inline: false },
                     { name: 'Agendador deste servidor', value: `${guildJobs.pending || 0} pendente(s) · ${guildJobs.running || 0} em execução · ${guildJobs.failed || 0} falhada(s)`, inline: true },
-                    { name: 'Revisões manuais (servidor)', value: `${scopedReviews}`, inline: true },
+                    { name: 'Revisões manuais registradas (servidor)', value: `${scopedReviews}`, inline: true },
                     ...(orphanTickets !== null ? [{ name: 'Tickets sem canal (cache local)', value: `${orphanTickets}`, inline: true }] : []),
                     ...(operator ? [
                         { name: 'Agendador (global)', value: `${jobMap.pending || 0} pendente(s) · ${jobMap.running || 0} em execução · ${jobMap.failed || 0} falhada(s)`, inline: true },
-                        { name: 'Revisões manuais (global)', value: `${reviews}`, inline: true },
+                        { name: 'Revisões manuais registradas (global)', value: `${reviews}`, inline: true },
                         { name: 'Integridade do banco (global)', value: integrity.totalOrphans ? `${integrity.totalOrphans} órfão(s) relacional(is)` : 'sem órfãos detectados', inline: true },
                     ] : []),
                 ];

@@ -9,7 +9,7 @@ Auditoria final independente: ver `FINAL_AUDIT_REPORT.md`.
 | --- | --- | --- |
 | Auditoria geral concluída | ✅ | Fases 0–4 com auditorias independentes por fase (`FINAL_AUDIT_REPORT.md`) |
 | Achados críticos/altos tratados | ✅ | Nenhum ALTO/CRÍTICO remanescente confirmado na auditoria final |
-| Testes de regressão aprovados | ✅ (local) | 107/107 unitários/integração + 8/8 Playwright |
+| Testes de regressão aprovados | ✅ (local; engine GOV-010 ainda não commitado) | 119/119 unitários/integração + 8/8 Playwright |
 | Instalação limpa validada | ✅ | Pacote extraído em diretório isolado: `npm ci` (0 vulns) + build + 107/107 + demo HTTP 200 |
 | Migrações comprovadas | ✅ | Matriz limpa/parcial/interrompida/legado/futura (migrações 5, 6 e 7) |
 | Backup e restauração comprovados | ✅ (local) | Identidade por era + integridade; truncado/symlink/foreign rejeitados em teste |
@@ -24,7 +24,7 @@ Auditoria final independente: ver `FINAL_AUDIT_REPORT.md`.
 | --- | --- | --- |
 | Resolução das pendências de privacidade | ❌ | **SEC-HIST-01R OPEN** — purge de objetos históricos pelo suporte do GitHub (mantenedor) ou aceitação formal do risco |
 | Política de retenção aprovada e tratada | ❌ | **F1-RET-02 OPEN** — proposta em `docs/retencao.md` aguarda aprovação (nenhuma exclusão automática existe) |
-| CI remota aprovada no commit candidato | ❌ | Exige commit+push autorizados (proposta em `DISTRIBUTION_REPORT.md`) |
+| CI remota aprovada no commit candidato | ✅ | Runs 49045633767 (push) e 49045638799 (PR) SUCCESS em `ed235b5` |
 | Integração real com Discord validada | ❌ | Exige aplicação/guild de teste autorizadas (`DISCORD_INTEGRATION_PLAN.md` — PENDING) |
 | Autorização do mantenedor | ❌ | Não concedida nesta sessão (NO-GO explícito) |
 

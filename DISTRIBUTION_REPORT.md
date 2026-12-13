@@ -5,7 +5,7 @@
 
 ## Artefato
 
-- Arquivo: `artifacts/sionixbot-candidate.tar.gz` (141 arquivos) — regenerado após a auditoria final (manifesto anterior omitia a última linha da lista, `web/studio.js`; corrigido e reverificado com `sha256sum -c`)
+- Arquivo: `artifacts/sionixbot-candidate.tar.gz` (**143 arquivos**; regenerado no GOV-SIONIX-009 a partir de `ed235b5`, hash `96c5f887…`) — regenerado após a auditoria final (manifesto anterior omitia a última linha da lista, `web/studio.js`; corrigido e reverificado com `sha256sum -c`)
 - Manifesto: `artifacts/sionixbot-candidate.manifest.txt` (SHA-256 por arquivo + do arquivo)
 - Conteúdo: código-fonte (`src/`, `web/`), `scripts/`, `test/`, `e2e/`, `docs/`
   de usuário, `README.md`, `LEIA-ME.txt`, `LICENSE`, `CHANGELOG.md`,

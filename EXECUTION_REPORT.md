@@ -367,3 +367,49 @@ instalação limpa no pacote extraído (107/107 + demo 200).
 governança (SEC-HIST-01R, F1-RET-02), pronta para a votação definitiva assim
 que CI remota e integração real forem autorizadas/executadas. Nenhum commit,
 push, merge ou release realizado.
+
+---
+
+## GOV-SIONIX-008/009 — Publicação da candidata e estabilização da CI (local)
+
+- **Commit `8d7cbbb`** (100 arquivos) + push normal na `feature/sionixbot-v2`;
+  CI do evento push verde; CI do evento PR falhou por flake de timing do teste
+  e2e mobile novo (menu ainda oculto sob latência de CI — defeito de
+  sincronização do teste, reproduzido com guilds atrasado em 2 s).
+- **Correção** (`expect.poll` aguardando link-ou-menu; asserções intactas):
+  20/20 no teste afetado (10× desktop + 10× mobile), teclado 20/20, e2e 8/8 ×2.
+- **Commit `ed235b5`** (+269/−2, 4 arquivos) publicado; CI verde nos **dois**
+  eventos (push 49045633767; PR 49045638799 sobre o mesmo HEAD).
+- **Pacote regenerado** do commit novo: 143 arquivos, SHA-256 `96c5f887…`,
+  manifesto reverificado, instalação limpa 107/107.
+- **PR #1 encerrada como substituída** (ancestralidade reverificada; branch
+  preservada); PR #2 OPEN em `ed235b5`; `main` inalterada.
+- **Integração real:** preparação documental concluída
+  (`DISCORD_TEST_ENVIRONMENT.md`, `DISCORD_INTEGRATION_MATRIX.md` — 50 cenários
+  NOT_RUN); nenhuma operação externa executada. Registro completo em
+  `GOV-SIONIX-009.md` (local, pós-commit).
+
+## Decisão (pós-GOV-009)
+`AGUARDANDO VALIDAÇÃO EXTERNA` — CI remota aprovada no commit candidato;
+faltam purge SEC-HIST-01R (mantenedor), aprovação de implementação de retenção
+(F1-RET-02, sem ativação) e execução autorizada da integração real.
+Merge/release seguem não autorizados.
+
+---
+
+## GOV-SIONIX-010 — QA Engine & Automated Discord Testing (local, não commitado)
+
+Implementação local da infraestrutura de QA (sem push/commit nesta etapa):
+skill `sionixbot-qa`, engine offline em `qa-engine/` (simulador determinístico
+de duas guilds, relógio virtual, preflight fail-closed, runner com vereditos
+honestos, cleanup dry-run) e suíte `test/qa-engine.test.js`. Matriz INT-01…50
+classificada (44 sintéticos, 6 reais automatizáveis; INT-41 corrigido);
+11 executores sintéticos no engine (10 INT + SYN-ACK/SYN-CLEANUP fora da
+numeração) verdes no runner standalone (10 PASS / 40 NOT_RUN no relatório
+da matriz). Revisão V4 do engine reprovou a primeira versão (fixture de
+membros sem ID, superfícies do produto não modeladas, executores
+tautológicos, runner permissivo); correções aplicadas na raiz e submetidas a
+re-revisão. Performance pré/pós sem regressão (código de produção intocado).
+Nenhuma operação remota ou integração autenticada foi executada; modo real
+continua guardado por preflight+allowlist+identidade, aguardando autorização
+específica do mantenedor.

@@ -16,7 +16,8 @@
     "data": "npm run build && node dist/data-cli.js",
     "benchmark": "npm run build && node --expose-gc scripts/benchmark.js",
     "test:e2e": "npm run build && playwright test",
-    "benchmark:studio": "npm run build && node scripts/benchmark-studio.js"
+    "benchmark:studio": "npm run build && node scripts/benchmark-studio.js",
+    "qa:engine": "npm run build && node scripts/qa-engine-run.js"
   },
   "engines": {
     "node": "^26.13.1"

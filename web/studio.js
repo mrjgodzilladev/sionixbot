@@ -69,7 +69,7 @@ function overview(content, guild, data) {
     const health = data.alerts > 0
         ? ['Degradado — tarefas falhadas precisam de atenção', 'status-pill warn']
         : data.reviews > 0
-            ? ['Atenção — revisões manuais pendentes', 'status-pill warn']
+            ? ['Atenção — revisões manuais registradas (ver Expirações)', 'status-pill warn']
             : data.gateway === 'simulado'
                 ? ['Demonstração — gateway simulado', 'status-pill']
                 : ['Saudável', 'status-pill ok'];

@@ -263,3 +263,18 @@ sem degradação 20→2000 registros, fila simulada 500 jobs 58,9 ms (Fase 2) e
 63,3 ms de mediana com 5 repetições na Fase 4 (vs. 56,9 ms histórico único,
 sem dispersão registrada) — **não conclusivo como regressão; custo absoluto
 trivial** (≈0,0128 ms/job).
+
+---
+
+## GOV-SIONIX-010 — QA Engine
+
+Nova infraestrutura **somente de teste** (`qa-engine/`, skill
+`.agents/skills/sionixbot-qa/`): simulador determinístico de duas guilds com
+intents/hierarquia/overwrites/falhas injetáveis, relógio virtual, preflight de
+segurança (offline por padrão) e runner com vereditos honestos
+(PASS/FAIL/SKIPPED/BLOCKED/NOT_RUN). Suíte: **119/119** (107 anteriores + 12 do
+engine, incluindo contrato dos 39 comandos vs. limites da API e a matriz
+completa de 50 cenários classificados — 11 executados PASS, 39 NOT_RUN
+honestos). Baseline de performance pré-engine registrada e re-medida após,
+sem regressão (código de produção intocado). Detalhes em
+`QA_ENGINE_REPORT.md`, `DISCORD_AUTOMATION_REPORT.md` e `SIMULATION_REPORT.md`.

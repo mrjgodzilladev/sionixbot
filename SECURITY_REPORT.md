@@ -238,3 +238,18 @@ Abertos: SEC-HIST-01R, F1-RET-02. Auditoria independente do diff da Fase 3
 concluída em duas rodadas: ALTA inicial (`/embed` quebrado por TDZ na troca de
 cooldown) corrigido com smoke de todos os comandos; re-revisão confirma
 encerramento de A1 e dos médios, **sem riscos ALTOS remanescentes**.
+
+---
+
+## GOV-SIONIX-010 — QA Engine (segurança do próprio ferramental)
+
+- Engine **offline por desenho**: nenhum executor autenticado existe; o modo
+  real é apenas um conjunto de guardas (`assertRealModeAuthorized`,
+  `assertBotIdentity`, `assertGuildAllowed`) que **recusam** operar sem
+  autorização explícita, allowlist e conferência de identidade.
+- Preflight recusa: token presente em modo offline, `QA_BOT_ADMINISTRATOR=1`,
+  data dir fora de temp em offline e qualquer guild fora da allowlist.
+- Cleanup só remove recursos marcados `qaCreated` pelo simulador; sem
+  autorização explícita é dry-run (nenhuma mutação).
+- Evidência do engine em `artifacts/` com modo `0600`; nenhum segredo é
+  impresso (mensagens de erro truncam IDs). Nenhuma dependência nova.

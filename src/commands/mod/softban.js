@@ -46,13 +46,25 @@ module.exports = {
             await alvo.ban({ reason, deleteMessageSeconds: 604800 });
         } catch (err) {
             // Resultado desconhecido: o ban pode ter aterrissado no Discord
-            // apesar do erro local. Só cancela a recuperação se o marcador
-            // não estiver lá; se estiver, segue o fluxo como ban aplicado.
-            let landed = false;
-            try {
-                const current = await alvo.guild.bans.fetch({ user: alvo.id, force: true }).catch(() => null);
-                landed = current?.reason === reason;
-            } catch { landed = false; }
+            // apesar do erro local. Conferir o estado real UMA vez:
+            // - marcador presente → ban aplicado, segue o fluxo;
+            // - ban ausente (10026) → nunca aterrissou: cancela e erra;
+            // - conferência falhou E erro original é de resultado desconhecido
+            //   (rede/5xx/timeout) → MANTER o job (a recuperação resolve depois);
+            // - erro definitivo (permissão) → cancela e erra.
+            const networkCodes = ['ECONNRESET', 'ETIMEDOUT', 'ECONNREFUSED', 'EAI_AGAIN', 'ENOTFOUND', 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT'];
+            const unknownResult = (err.status >= 500)
+                || networkCodes.includes(err.code) || networkCodes.includes(err.cause?.code)
+                || ['AbortError', 'TimeoutError'].includes(err.name) || ['AbortError', 'TimeoutError'].includes(err.cause?.name);
+            const probe = await alvo.guild.bans.fetch({ user: alvo.id, force: true }).catch(e => e);
+            const landed = !(probe instanceof Error) && probe?.reason === reason;
+            const fetchFailed = probe instanceof Error && probe.code !== 10026;
+            if (!landed && fetchFailed && unknownResult) {
+                db.rescheduleJob?.(alvo.guild.id, recoveryId, Date.now() + 60_000);
+                await finalizeModeration({ store: db, client, guildId: alvo.guild.id, moderatorId: moderator.id,
+                    targetId: alvo.id, action: 'softban-unconfirmed', reason: motivo, moderatorUser: moderator, targetUser: alvo.user, extra: 'Resultado externo desconhecido; recuperação mantida' });
+                return safeReply(ctx, { embeds: [aviso('Não consegui confirmar se o banimento do softban foi aplicado (falha de rede). A recuperação automática foi mantida e vai verificar o estado real; confira o usuário na lista de banidos antes de repetir a ação.')] });
+            }
             if (!landed) {
                 db.cancelJob(alvo.guild.id, recoveryId);
                 return safeReply(ctx, { embeds: [erro(`Erro no softban: \`${err.message}\``)] });
