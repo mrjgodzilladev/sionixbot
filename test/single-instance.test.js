@@ -216,3 +216,60 @@ test('documented limit: replacing the held lock file externally splits the domai
     a.kill('SIGTERM');
     await new Promise(r => a.on('close', r));
 });
+
+test('shared AUDIT_OUTBOX_PATH outside DATA_DIR is refused for the second installation (SB-LOCK-003)', async (t) => {
+    const dir = fixture(t);
+    const dadosA = join(dir, 'inst-a');
+    const dadosB = join(dir, 'inst-b');
+    const sharedOutbox = join(dir, 'compartilhada', 'audit-outbox.jsonl');
+    const ready = join(dir, 'ready.txt');
+    const envA = { ...childEnv(dadosA), AUDIT_OUTBOX_PATH: sharedOutbox };
+    const a = spawn(process.execPath, [CHILD, 'hold', ready], { env: envA, stdio: ['ignore', 'pipe', 'pipe'] });
+    let aErr = '';
+    a.stderr.on('data', d => { aErr += d; });
+    a.stdout.on('data', d => { aErr += d; });
+    t.after(() => { try { a.kill('SIGKILL'); } catch { /* ok */ } });
+    await waitReady(a, ready);
+    assert.match(aErr, /protegido por exclusividade própria/, 'first boot warns + guards');
+    const b = spawnSync(process.execPath, [CHILD, 'boot'], {
+        env: { ...childEnv(dadosB), AUDIT_OUTBOX_PATH: sharedOutbox }, encoding: 'utf8', timeout: 30000,
+    });
+    assert.notEqual(b.status, 0);
+    assert.match(b.stderr + b.stdout, /SB-LOCK-003/);
+    a.kill('SIGTERM');
+    await new Promise(r => a.on('close', r));
+    const b2 = spawnSync(process.execPath, [CHILD, 'boot'], {
+        env: { ...childEnv(dadosB), AUDIT_OUTBOX_PATH: sharedOutbox }, encoding: 'utf8', timeout: 30000,
+    });
+    assert.equal(b2.status, 0, b2.stderr);
+    assert.match(b2.stdout, /BOOT_OK/);
+});
+
+test('shutdown releases lock even when closeStore or destroyClient fail', async () => {
+    const { createShutdown } = require('../dist/core/lifecycle');
+    const order = [];
+    const failing = createShutdown({
+        stopJobs: async () => { order.push('jobs'); },
+        destroyClient: async () => { order.push('destroy'); throw new Error('destroy falhou'); },
+        closeStore: () => { order.push('close'); throw new Error('close falhou'); },
+        releaseLock: () => { order.push('release'); },
+        drainTimeoutMs: 100,
+    });
+    await assert.rejects(failing(), /destroy falhou|close falhou/);
+    assert.deepEqual(order, ['jobs', 'destroy', 'close', 'release']);
+});
+
+test('outbox path inside DATA_DIR via symlink alias does not false-trigger the shared-outbox guard', async (t) => {
+    const dir = fixture(t);
+    const dados = join(dir, 'dados');
+    mkdirSync(dados, { recursive: true });
+    const aliasDir = join(dir, 'atalho');
+    const { symlinkSync } = require('node:fs');
+    symlinkSync(dados, aliasDir, 'dir');
+    const res = spawnSync(process.execPath, [CHILD, 'boot'], {
+        env: { ...childEnv(dados), AUDIT_OUTBOX_PATH: join(aliasDir, 'audit-outbox.jsonl'), SIONIX_ALLOW_EMPTY_DATA_DIR: '1' },
+        encoding: 'utf8', timeout: 30000,
+    });
+    assert.equal(res.status, 0, res.stderr + res.stdout);
+    assert.match(res.stdout, /BOOT_OK/);
+});

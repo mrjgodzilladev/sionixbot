@@ -15,10 +15,16 @@ function fmt(color, tag, args) {
     });
     return [`${C.cinza}[${timestamp()}]${C.reset}`, `${color}${tag.padEnd(5)}${C.reset}`, ...safe];
 }
+// Escrita protegida: stdout/stderr fechados (pipe encerrado pelo consumidor,
+// ex.: `| head`) NÃO podem derrubar o processo nem virar loop de erros —
+// em GOV-016 um boot com pipe truncado girou em EPIPE+redação por minutos.
+function write(logger, color, tag, args) {
+    try { logger(...fmt(color, tag, args)); } catch { /* saída fechada: logar não pode derrubar o bot */ }
+}
 module.exports = {
-    info: (...a) => console.log(...fmt(C.verde, 'INFO', a)),
-    warn: (...a) => console.log(...fmt(C.amarelo, 'WARN', a)),
-    error: (...a) => console.error(...fmt(C.vermelho, 'ERROR', a)),
-    debug: (...a) => { if (process.env.DEBUG === 'true') console.log(...fmt(C.magenta, 'DEBUG', a)); },
-    boot: (...a) => console.log(...fmt(C.ciano, 'BOOT', a)),
+    info: (...a) => write(console.log, C.verde, 'INFO', a),
+    warn: (...a) => write(console.log, C.amarelo, 'WARN', a),
+    error: (...a) => write(console.error, C.vermelho, 'ERROR', a),
+    debug: (...a) => { if (process.env.DEBUG === 'true') write(console.log, C.magenta, 'DEBUG', a); },
+    boot: (...a) => write(console.log, C.ciano, 'BOOT', a),
 };

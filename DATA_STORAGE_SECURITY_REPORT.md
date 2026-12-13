@@ -48,3 +48,15 @@ do banco, isso é projeto/decisão nova com autorização própria.
   ferramentas (mitigada no Doctor por fingerprint; no runtime pelo lock).
 - Relatório de suporte vazado acidentalmente: minimizado por desenho
   (sem token/IDs/conteúdo), mas ainda deve ser revisado antes de compartilhar.
+
+
+---
+
+## Adendo GOV-SIONIX-016
+
+Confirmado por sonda: hardlink de `sionix.db` entre dois `DATA_DIR`s escapa
+do domínio do lock **e** diverge `-wal/-shm` por caminho (escritas
+concorrentes inseguras) — consequência agora explícita nos guias
+("não crie hardlink entre DATA_DIRs"). `chmod` de `-wal/-shm` para 0600 no
+boot cobre o mesmo capítulo de permissões; criptografia segue lacuna do
+operador (ver `PRIVACY_REQUIREMENTS_REVIEW.md`).

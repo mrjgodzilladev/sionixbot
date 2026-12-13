@@ -222,10 +222,12 @@ function main() {
                     add(4, 'Banco SQLite', 'BLOQUEADO', 'o banco mudou durante a inspeção (arquivo ou WAL/SHM alterados): nenhum resultado é apresentado como conclusão.', 'Pare o bot e rode o Doctor de novo com o banco parado.');
                 } else {
                     const overLimit = cap.bytes > 256 * 1024 * 1024;
-                    const status = quick !== 'ok' || overLimit || version > schemaVersion ? 'ERRO' : 'OK';
+                    // Sem arquivo de lock não há exclusividade cooperativa provada:
+                    // a leitura foi consistente (fingerprint), mas o check é AVISO honesto.
+                    const status = quick !== 'ok' || overLimit || version > schemaVersion ? 'ERRO' : (lockHandle ? 'OK' : 'AVISO');
                     const detail = [
                         quick === 'ok' ? 'quick_check ok no arquivo principal (WAL vazio/ausente, sem -shm, arquivo inalterado durante a leitura)' : `quick_check falhou (${quick})`,
-                        ...(lockHandle ? ['exclusividade operacional detida durante a leitura'] : ['sem arquivo de lock operacional (instalação nunca iniciada com a proteção ou anterior a ela)']),
+                        ...(lockHandle ? ['exclusividade operacional detida durante a leitura'] : ['sem arquivo de lock operacional: integridade lida sem exclusividade comprovada (instalação nunca iniciada com a proteção ou anterior a ela)']),
                         `schema user_version=${version} (suportado até ${schemaVersion})`,
                         `application_id=${appId}`,
                         `tamanho lógico ${cap.bytes} bytes, ${cap.totalRows} linhas`,

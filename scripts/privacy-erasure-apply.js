@@ -34,7 +34,24 @@ function deleteCountsZero(counts) {
 // base de aplicação real exigiria recusar impediments>0 e deliberação própria.
 // Transacional para as alterações SQLite; outbox/backups/Discord ficam fora
 // da transação por desenho (documentado no relatório da etapa).
-function applyErasurePlan(dbPath, plan, { failAfter = Infinity } = {}) {
+// Pertencimento ao registro é obrigatório; o HASH confere o nascimento, mas
+// o estado pós-aplicação legítimo (alreadyApplied) também é aceito na
+// revalidação transacional — divergência fora desses dois casos recusa.
+function registryEntry(registryPath, realTarget) {
+    if (!registryPath) throw new Error('Recusado: registro de fixtures do harness é obrigatório (registryPath).');
+    let registry;
+    try { registry = JSON.parse(fs.readFileSync(registryPath, 'utf8')); }
+    catch { throw new Error('Recusado: registro de fixtures ilegível ou ausente.'); }
+    const entry = (registry.files || []).find(f => path.resolve(f.path) === realTarget);
+    if (!entry) throw new Error('Recusado: banco fora do registro de fixtures do harness.');
+    return entry;
+}
+function fileSha256(file) {
+    const { createHash } = require('node:crypto');
+    return createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+}
+
+function applyErasurePlan(dbPath, plan, { failAfter = Infinity, registryPath = null } = {}) {
     if (!plan || plan.tool !== 'sionixbot-privacy-plan' || !plan.scope?.guildId || !plan.scope?.userId) {
         throw new Error('Plano inválido: estrutura não reconhecida. Nada foi alterado.');
     }
@@ -47,6 +64,7 @@ function applyErasurePlan(dbPath, plan, { failAfter = Infinity } = {}) {
     if (realTarget === realDefault || resolved === REPO_DEFAULT_DB) {
         throw new Error('Recusado: banco padrão da instalação principal nunca é alvo do motor de ensaio.');
     }
+    const entry = registryEntry(registryPath, realTarget);
     const dir = path.dirname(resolved);
     const lock = acquireInstanceLock(dir);
     if (!lock) throw lockRefusalError(dir);
@@ -64,6 +82,7 @@ function applyErasurePlan(dbPath, plan, { failAfter = Infinity } = {}) {
         const appId = db.prepare('PRAGMA application_id').get().application_id;
         if (version > schemaVersion || (appId !== 0 && appId !== APP_ID)) throw new Error('Banco incompatível com este motor de ensaio.');
         if (version < 2) throw new Error('Recusado: banco legado pré-v2 (sem jobs) não é alvo do motor de ensaio — migre uma cópia primeiro.');
+        const hashAtEntry = fileSha256(realTarget); // sob o lock: janela de troca encolhe ao mínimo
         db.exec('BEGIN IMMEDIATE');
         try {
             const now = currentFingerprint(db, plan);
@@ -74,6 +93,12 @@ function applyErasurePlan(dbPath, plan, { failAfter = Infinity } = {}) {
                 }
                 const error = new Error('Plano desatualizado (o estado mudou após o planejamento). Replaneje e tente de novo.');
                 error.code = 'PLAN_STALE';
+                throw error;
+            }
+            if (hashAtEntry !== entry.sha256) {
+                // Fingerprint confere mas o arquivo nasceu diferente do registro
+                // (troca de conteúdo com mesmas contagens): recusar por identidade.
+                const error = new Error('Recusado: fixture divergente do registro (arquivo trocado após a criação).');
                 throw error;
             }
             const { guildId: G, userId: U } = plan.scope;

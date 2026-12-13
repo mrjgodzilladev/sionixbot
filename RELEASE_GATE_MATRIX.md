@@ -76,3 +76,23 @@ G-17 aprovado **localmente** (conteúdo pronto para futura publicação estátic
 nenhuma publicação foi feita). Contagem: **13 aprovados, 2 condicionados,
 5 pendentes** (G-12, G-13, G-14, G-16, G-20). G-02 do diff GOV-015: CI remota
 NOT_RUN (sem commit nesta etapa).
+
+
+## Pós-consolidação GOV-SIONIX-015C
+
+Commit `f207cfd` publicado na branch candidata com CI verde nos dois
+eventos (49070436751 push + 49070440966 PR, matriz completa). G-17 aprovado
+**sobre a candidata versionada** (documentação verificada, auditoria sem
+bloqueadores, commit confirmado); G-02 atualizado para o novo SHA.
+Contagem: **13 aprovados, 2 condicionados, 5 pendentes**. Detalhes em
+`GOV-SIONIX-015C.md` (local).
+
+
+## Pós-validação GOV-SIONIX-016 (local, diff não publicado)
+
+O diff local (isolamento, lifecycle, confinamento, docs) foi validado
+localmente (suíte 202/202 no host; matriz em containers registrada nos
+relatórios da etapa). **G-02 deste diff: NOT_RUN** até autorização de
+push; **G-01/G-03/G-05/G-06/G-07/G-19** revalidados localmente sobre o diff
+(sem alteração de contagem: 13 aprovados, 2 condicionados, 5 pendentes).
+G-16 segue aberto por definição.

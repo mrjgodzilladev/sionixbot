@@ -71,3 +71,16 @@ banco intacto; SIGKILL×3 libera sem problema de residual; aliases por
 symlink e `..` caem no mesmo domínio; DATA_DIRs independentes coexistem;
 Doctor durante runtime vivo = BLOQUEADO no check4 e OK após saída limpa;
 restore recusado sob lock enquanto backup online funciona.
+
+
+---
+
+## Adendo GOV-016 — identidade do arquivo de lock
+
+Ensaio de substituição: renomear o arquivo detido permite a outro processo
+adquirir um **novo** arquivo no caminho original enquanto o primeiro segue
+detendo o inode renomeado (split-brain demonstrado em teste, exige
+adulteração deliberada — documentado). Erros de aquisição são classificados
+(busy × corrupto/IO) e o boot falha fechado com `SB-LOCK-002` para os
+demais; remover o arquivo com a instância rodando não libera quem o detém
+(posse é do inode aberto). Sem monitoramento/polling contínuo por desenho.

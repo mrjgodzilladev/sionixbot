@@ -39,6 +39,34 @@ try {
     );
 }
 if (!instanceLock) throw lockRefusalError(dataDir);
+// Guarda da outbox personalizada (V4-016C-03): se AUDIT_OUTBOX_PATH mora fora
+// do DATA_DIR, a exclusividade desse diretório também é adquirida — duas
+// instalações independentes não podem compartilhar a mesma outbox. O caminho
+// configurado é preservado (nada é movido/copiado); só um arquivo de lock de
+// coordenação novo pode aparecer no diretório da outbox.
+let outboxGuard = null;
+if (process.env.AUDIT_OUTBOX_PATH) {
+    const outboxDir = path.resolve(path.dirname(process.env.AUDIT_OUTBOX_PATH));
+    // Compara identidade REAL (symlink p/ dentro do DATA_DIR não é "fora"):
+    const outboxReal = path.resolve(dataDir) === outboxDir ? outboxDir : (() => { try { fs.mkdirSync(outboxDir, { recursive: true, mode: 0o700 }); return fs.realpathSync(outboxDir); } catch { return outboxDir; } })();
+    if (outboxReal !== fs.realpathSync(dataDir)) {
+        try {
+            fs.mkdirSync(outboxDir, { recursive: true, mode: 0o700 });
+            outboxGuard = acquireInstanceLock(outboxDir);
+        } catch (error) {
+            instanceLock.release();
+            throw new Error(`SB-LOCK-002 — Não foi possível estabelecer a proteção da outbox em ${outboxDir}: ${error.message} Corrija permissões/espaço ou volte AUDIT_OUTBOX_PATH para dentro do DATA_DIR. Nada foi iniciado.`, { cause: error });
+        }
+        if (!outboxGuard) {
+            instanceLock.release();
+            throw new Error(
+                `SB-LOCK-003 — Outra instalação está utilizando a outbox em ${outboxDir}. ` +
+                'Instalações independentes não podem compartilhar o mesmo arquivo de auditoria pendente. ' +
+                'Aponte AUDIT_OUTBOX_PATH para um arquivo próprio desta instalação (padrao: dentro do DATA_DIR). Nenhum registro foi alterado.',
+            );
+        }
+    }
+}
 if (assess.fresh && resolved.explicit) {
     log.warn(`Instalação nova: o banco será criado em ${targetDb}. Se você esperava dados existentes (volume trocado/desmontado), PARE, restaure um backup verificado no caminho correto e só então continue.`);
 }
@@ -47,6 +75,7 @@ try {
     store = createStore(targetDb);
 } catch (error) {
     instanceLock.release();
+    outboxGuard?.release();
     const shown = resolved.explicit ? targetDb : 'data/sionix.db';
     throw new Error(`Não foi possível abrir ${shown}. Consulte docs/migracao.md.`, { cause: error });
 }
@@ -64,14 +93,11 @@ try {
     }
 } catch { /* permissão é defesa adicional; o diretório 0700 continua a barreira principal */ }
 store.instanceLock = instanceLock;
-// Outbox compartilhada entre instalações independentes mistura auditorias e
-// pode replayar linhas na instalação errada: avisar quando ela mora fora
-// do DATA_DIR efetivo (a precedência de AUDIT_OUTBOX_PATH segue intacta).
-if (process.env.AUDIT_OUTBOX_PATH) {
-    const outboxDir = path.resolve(path.dirname(process.env.AUDIT_OUTBOX_PATH));
-    if (outboxDir !== path.resolve(dataDir)) {
-        log.warn(`AUDIT_OUTBOX_PATH (${outboxDir}) está fora do DATA_DIR (${dataDir}): instalações independentes devem usar um outbox próprio cada uma.`);
-    }
+store.outboxGuard = outboxGuard;
+// Outbox fora do DATA_DIR fica sob guarda própria (adquirida acima): o aviso
+// permanece para o operador entender o desenho escolhido.
+if (process.env.AUDIT_OUTBOX_PATH && outboxGuard) {
+    log.warn(`AUDIT_OUTBOX_PATH (${path.resolve(path.dirname(process.env.AUDIT_OUTBOX_PATH))}) está fora do DATA_DIR (${dataDir}): protegido por exclusividade própria; instalações independentes devem usar um outbox próprio cada uma.`);
 }
 module.exports = store;
 log.info('Banco de dados conectado com sucesso! 🗄️');

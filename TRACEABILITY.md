@@ -105,3 +105,17 @@ Notas de escopo preservadas:
 | Planejamento de privacidade (dry-run) | `src/core/privacy-plan.js`, `src/privacy-plan.js` | `test/privacy-erasure.test.js` | `DATA_SUBJECT_ERASURE_REPORT.md` |
 | Motor de aplicação (só teste) | `scripts/privacy-erasure-apply.js` (fora do pacote) | idem | idem |
 | Incidentes | `docs/incidentes.md` | — (documento) | idem |
+
+
+---
+
+## GOV-SIONIX-016 — rastreabilidade
+
+| Entrega | Código | Testes/ensaios | Relatório |
+| --- | --- | --- | --- |
+| Isolamento obrigatório | `scripts/run-offline.js` | `test/offline-isolation.test.js`, suíte em netns | `OFFLINE_TEST_ISOLATION_REPORT.md` |
+| Lifecycle de rede | `src/core/logger.js`, `redact.ts`, `src/index.js` (destroy limitado) | `test/logger.test.js`, ensaios netns | `NETWORK_LIFECYCLE_REPORT.md` |
+| Confinamento do motor | `scripts/privacy-erasure-apply.js` (registry+realpath) | `test/privacy-erasure.test.js` | `DATA_SUBJECT_ERASURE_REPORT.md` |
+| Doctor honesto s/ lock | `src/doctor.js` (AVISO) | `test/doctor.test.js` | `DOCTOR_REPORT.md` |
+| Validação integral | jornadas JI-01…12 (fixtures/containers) | suítes + ensaios registrados | `RELEASE_CANDIDATE_VALIDATION_REPORT.md` |
+| Performance/resistência | perfis + soak 5 min netns | `scripts/benchmark-profiles.js`, soak descartável | `PERFORMANCE_AND_RESISTANCE_REPORT.md` |

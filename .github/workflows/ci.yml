@@ -10,13 +10,14 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         # Pisos validados (GOV-013): cada major suportada no seu mínimo exato testado.
         node-version: ['22.18.0', '24.0.0', '26.13.1']
     steps:
+      # ── Fase de PREPARAÇÃO (rede permitida: checkout, dependências, browsers) ──
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
@@ -25,14 +26,28 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
-      - run: npm test
-      # E2E (Playwright) é concentrado na combinação de referência (custo x3 sem ganho de sinal).
+      - run: npm run build
       - if: matrix.node-version == '26.13.1'
         run: npx --no-install playwright install --with-deps chromium
       - if: matrix.node-version == '26.13.1'
+        run: npm audit --audit-level=high
+      # ── Prova negativa de isolamento: sem egress, fetch externo TEM de falhar ──
+      - name: Isolation proof (no egress in test container)
+        run: |
+          docker run --rm --network none node:${{ matrix.node-version }}-bookworm-slim \
+            node -e "fetch('https://discord.com/api/v10/users/@me').then(()=>{console.error('EGRESS VIVO');process.exit(1)}).catch(()=>console.log('sem egress: ok'))"
+      # ── Fase de EXECUÇÃO dos testes do produto: container sem rede, via runner oficial ──
+      # A suíte só usa loopback/fixtures; o runner sanitiza env e recusa boot fora de netns.
+      - name: Unit tests in network-less container
+        run: |
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$PWD:/work" -w /work \
+            node:${{ matrix.node-version }}-bookworm-slim \
+            sh -c "npm run build >/dev/null && node scripts/run-offline.js -- node scripts/run-tests.js"
+      # E2E (Playwright) roda no host da VM: o demo sobe só em loopback e os assets são locais;
+      # o navegador não é exposto a páginas externas nesta suíte (limite declarado no relatório).
+      - if: matrix.node-version == '26.13.1'
         run: npm run test:e2e
-      - run: npm run build
       - run: node --check web/studio.js
       - run: test -s web/index.html && test -s web/studio.css && test -s dist/web/server.js
-      - if: matrix.node-version == '26.13.1'
-        run: npm audit --audit-level=high
+      - run: node scripts/check-docs.js

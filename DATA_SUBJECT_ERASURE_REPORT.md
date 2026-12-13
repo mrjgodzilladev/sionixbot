@@ -72,3 +72,16 @@ recusado; falha no meio com rollback integral; lock ocupado recusa;
 usuário inexistente = plano vazio no-op; restore de backup reintroduz
 (limitação demonstrada); CLI sem caminho de aplicação (SB-PRIVACY-001).
 Zero execuções contra dados reais.
+
+
+---
+
+## Adendo GOV-SIONIX-016 (RES-014C-01)
+
+O motor de ensaio passou a exigir **registro do harness** (realpath +
+SHA-256 no nascimento da fixture): pertencimento fora do registro, arquivo
+trocado após a criação ou schema pré-v2 recusam antes de qualquer escrita;
+reaplicação idempotente legítima é reconhecida pela revalidação
+transacional. A limitação estrutural permanece declarada: quem tem o
+repositório de desenvolvimento pode importar o módulo — o confinamento
+protege a interface distribuída, não é fronteira contra o detentor do código.

@@ -166,8 +166,8 @@ Trabalho local sobre `be8b8e9` (sem commit/push). Principais resultados:
 - **Pacote de produção:** 103 payloads / ~106 KB, `dist/` pré-compilado,
   SHA256SUMS + SBOM + PACKAGE_INFO (experimental, origem não versionada);
   instalação `--omit=dev` validada de ponta a ponta.
-- **Suíte/cobertura:** 194 testes; cobertura agregada recalculada
-  77,8% linhas / 82,3% funções (merge V8 corrigido; ver QA_REPORT).
+- **Suíte/cobertura:** 206 testes; cobertura agregada recalculada
+  77,4% linhas / 82,3% funções (merge V8 corrigido; ver QA_REPORT).
 - Pendências inalteradas: SEC-HIST-01R, F1-RET-02 (sem exclusão), integração
   real NOT_RUN, beta adiado, Codex não verificado.
 
@@ -221,3 +221,27 @@ correções aplicadas e auditoria V4 de documentação aprovada com ressalvas.
 Ocorrência 401 do GOV-014C classificada como tentativa externa confirmada
 (sem credencial real; isolamento preventivo provado com rede cortada).
 Nenhum commit/push/publicação nesta etapa; G-17 aprovado localmente.
+
+
+---
+
+## GOV-SIONIX-015C — Knowledge Center consolidado (atualização local pós-push)
+
+Commit `f207cfd` na `feature/sionixbot-v2` (push normal), CI remota verde
+(push 49070436751 + PR 49070440966, matriz Node). Artefatos versionados
+locais regenerados de árvore limpa (produção 150 payloads SHA-256
+`e060898f…`; fonte SHA-256 `f2c5c812…`). G-17 aprovado sobre a candidata
+versionada; backlog do GOV-016 consolidado no roadmap. Nenhum commit
+adicional foi feito só para registrar estes números.
+
+
+---
+
+## GOV-SIONIX-016 — validação final local (sem publicação)
+
+Feature freeze respeitado (só correções/segurança/testes/docs). Isolamento
+obrigatório implementado (`scripts/run-offline.js`, suíte verde em netns),
+spin de startup corrigido na causa (logger/redact), confinamento do motor
+por registro de fixtures, Doctor AVISO honesto sem lock. Suíte: 202 testes
+(host). Backlog consolidado do GOV-017 em `PRODUCTION_READINESS_ROADMAP.md`.
+Nenhum commit nesta etapa.

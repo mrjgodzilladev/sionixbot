@@ -82,3 +82,13 @@ check 4 (ocupado = BLOQUEADO SB-LOCK-001; livre = detém, lê com fingerprint
 e libera). Sem arquivo de lock, mantém sinais+fingerprint e declara a
 limitação no detalhe. Escritor externo não cooperativo continua coberto
 pelos sinais, sem garantia absoluta (ver `SINGLE_INSTANCE_REPORT.md`).
+
+
+---
+
+## Adendo GOV-SIONIX-016
+
+Sem arquivo de lock, o check 4 agora conclui como **AVISO** (leitura
+consistente por fingerprint, sem exclusividade comprovada) em vez de OK —
+nenhum falso PASS de integridade. Com lock presente, adquire-e-libera como
+antes. O ramo WAL/SHM libera o handle adquirido.

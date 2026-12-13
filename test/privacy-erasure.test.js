@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
-const { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } = require('node:fs');
+const { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { createStore } = require('../dist/core/store');
@@ -61,7 +61,13 @@ function buildFixture(t) {
     ins(`INSERT INTO warns VALUES (10,?,'100000000000000201',?,'outra guild',?)`, GB, M, now);
     ins(`INSERT INTO afk VALUES (?,?,'gb',?)`, GB, U, now);
     db.raw.exec('PRAGMA wal_checkpoint(TRUNCATE)');
-    return { dir, file };
+    db.raw.close();
+    // Registro do harness: identidade (realpath) + hash no nascimento da fixture (RES-014C-01).
+    const { realpathSync, writeFileSync: wf } = require('node:fs');
+    const registryPath = join(dir, 'fixture-registry.json');
+    const sha = createHash('sha256').update(readFileSync(file)).digest('hex');
+    wf(registryPath, JSON.stringify({ files: [{ path: realpathSync(file), sha256: sha }] }));
+    return { dir, file, registryPath };
 }
 
 const planFor = (file) => buildErasurePlan(file, { guildId: GA, userId: U });
@@ -74,7 +80,7 @@ const countsOf = (file) => {
 const hash = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
 
 test('plan inventories scoped categories honestly and dry-run mutates nothing', (t) => {
-    const { file } = buildFixture(t);
+    const { file, registryPath } = buildFixture(t);
     const before = hash(file);
     const plan = planFor(file);
     assert.equal(hash(file), before, 'planning is read-only on the main file');
@@ -92,9 +98,9 @@ test('plan inventories scoped categories honestly and dry-run mutates nothing', 
 });
 
 test('apply on synthetic fixture: scoped deletion/anonymization, other guild and third parties preserved', (t) => {
-    const { file } = buildFixture(t);
+    const { file, registryPath } = buildFixture(t);
     const plan = planFor(file);
-    const result = applyErasurePlan(file, plan);
+    const result = applyErasurePlan(file, plan, { registryPath });
     assert.equal(result.alreadyApplied, false);
     assert.ok(result.deleted > 0 && result.anonymized > 0);
     const after = countsOf(file);
@@ -123,36 +129,36 @@ test('apply on synthetic fixture: scoped deletion/anonymization, other guild and
         assert.equal(db.prepare('PRAGMA quick_check(1)').get().quick_check, 'ok');
     } finally { db.close(); }
     // repetição segura:
-    const again = applyErasurePlan(file, plan);
+    const again = applyErasurePlan(file, plan, { registryPath });
     assert.equal(again.alreadyApplied, true);
 });
 
 test('stale or tampered plan is refused without changes', (t) => {
-    const { file } = buildFixture(t);
+    const { file, registryPath } = buildFixture(t);
     const plan = planFor(file);
     const tampered = { ...plan, fingerprint: '0'.repeat(64) };
-    assert.throws(() => applyErasurePlan(file, tampered), /desatualizado|PLAN_STALE|Replaneje/);
+    assert.throws(() => applyErasurePlan(file, tampered, { registryPath }), /desatualizado|PLAN_STALE|Replaneje/);
     const db = createStore(file);
     db.addWarn(GA, U, M, 'novo apos o plano');
     db.raw.close();
-    assert.throws(() => applyErasurePlan(file, plan), /desatualizado|Replaneje/);
+    assert.throws(() => applyErasurePlan(file, plan, { registryPath }), /Recusado|desatualizado|Replaneje/);
     assert.equal(countsOf(file)['warns.target'], 3, 'new row preserved; nothing applied');
 });
 
 test('mid-transaction failure rolls back everything', (t) => {
-    const { file } = buildFixture(t);
+    const { file, registryPath } = buildFixture(t);
     const plan = planFor(file);
     const before = countsOf(file);
-    assert.throws(() => applyErasurePlan(file, plan, { failAfter: 2 }), /falha injetada/);
+    assert.throws(() => applyErasurePlan(file, plan, { failAfter: 2, registryPath }), /falha injetada/);
     assert.deepEqual(countsOf(file), before);
 });
 
 test('apply refuses while the instance lock is held, and refuses the real default database path', (t) => {
-    const { file, dir } = buildFixture(t);
+    const { file, dir, registryPath } = buildFixture(t);
     const plan = planFor(file);
     const handle = acquireInstanceLock(dir);
     try {
-        assert.throws(() => applyErasurePlan(file, plan), /SB-LOCK-001/);
+        assert.throws(() => applyErasurePlan(file, plan, { registryPath }), /SB-LOCK-001/);
     } finally { handle.release(); }
     const repoDb = join(__dirname, '..', 'data', 'sionix.db');
     assert.throws(() => applyErasurePlan(repoDb, plan), /Recusado/);
@@ -160,20 +166,20 @@ test('apply refuses while the instance lock is held, and refuses the real defaul
 });
 
 test('invalid scope and nonexistent user: format refused; empty plan applies as no-op', (t) => {
-    const { file } = buildFixture(t);
+    const { file, registryPath } = buildFixture(t);
     assert.throws(() => buildErasurePlan(file, { guildId: 'abc', userId: U }), /SB-PRIVACY-002/);
     assert.throws(() => buildErasurePlan(file, { guildId: GA, userId: 'x' }), /SB-PRIVACY-002/);
     const empty = buildErasurePlan(file, { guildId: GA, userId: '100000000000000299' });
     assert.ok(empty.categories.every(c => c.count === null || c.count === 0));
-    const res = applyErasurePlan(file, empty);
+    const res = applyErasurePlan(file, empty, { registryPath });
     assert.equal(res.deleted, 0);
 });
 
 test('restore of a pre-erasure backup reintroduces rows (documented limitation, not hidden)', (t) => {
-    const { file, dir } = buildFixture(t);
+    const { file, dir, registryPath } = buildFixture(t);
     const backupCopy = join(dir, 'pre-erasure.db');
     cpSync(file, backupCopy);
-    applyErasurePlan(file, planFor(file));
+    applyErasurePlan(file, planFor(file), { registryPath });
     assert.equal(countsOf(file)['warns.target'], 0);
     cpSync(backupCopy, file); // operador restaurando backup antigo (simulação)
     rmSync(file + '-wal', { force: true }); rmSync(file + '-shm', { force: true }); // restore limpo não traz WAL
@@ -181,7 +187,7 @@ test('restore of a pre-erasure backup reintroduces rows (documented limitation, 
 });
 
 test('production CLI exposes planning only: apply attempts are refused (SB-PRIVACY-001)', (t) => {
-    const { file } = buildFixture(t);
+    const { file, registryPath } = buildFixture(t);
     const cli = join(__dirname, '..', 'dist', 'privacy-plan.js');
     const before = hash(file);
     const attempt = spawnSync(process.execPath, [cli, 'apply', '--db', file, '--guild', GA, '--user', U], { encoding: 'utf8', timeout: 30000 });
@@ -230,7 +236,7 @@ test('planner handles pre-v2 legacy schema (no jobs table) and malformed job pay
 });
 
 test('planner refuses while instance lock is held; engine refuses legacy pre-v2 fixture', (t) => {
-    const { file, dir } = buildFixture(t);
+    const { file, dir, registryPath } = buildFixture(t);
     const handle = acquireInstanceLock(dir);
     try {
         assert.throws(() => buildErasurePlan(file, { guildId: GA, userId: U }), /SB-LOCK-001/);
@@ -243,7 +249,9 @@ test('planner refuses while instance lock is held; engine refuses legacy pre-v2 
         INSERT INTO warns VALUES (1,'${GA}','${U}','${M}','legado',1)`);
     legacy.close();
     const fakePlan = { tool: 'sionixbot-privacy-plan', scope: { guildId: GA, userId: U }, fingerprint: 'x'.repeat(64) };
-    assert.throws(() => applyErasurePlan(legacyFile, fakePlan), /pré-v2|legado/);
+    const legacyRegistry = join(dir, 'legacy-registry.json');
+    writeFileSync(legacyRegistry, JSON.stringify({ files: [{ path: legacyFile, sha256: createHash('sha256').update(readFileSync(legacyFile)).digest('hex') }] }));
+    assert.throws(() => applyErasurePlan(legacyFile, fakePlan, { registryPath: legacyRegistry }), /pré-v2|legado/);
 });
 
 test('engine refuses symlink alias to the protected default database path', (t) => {

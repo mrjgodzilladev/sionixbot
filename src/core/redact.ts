@@ -12,9 +12,15 @@ const patterns: RegExp[] = [
 const jsonSecret = /("(?:token|secret|password|passwd|client_secret|api_key|authorization)"\s*:\s*")[^"]*(")/gi;
 
 export function redact(value: string): string {
+    // Ordem segura (V4-016C-02): redigir PRIMEIRO (o regex enxerga o segredo
+    // inteiro) e só então truncar a saída; acima de 64 KiB o conteúdo é
+    // omitido por inteiro — um fragmento de segredo além do corte jamais
+    // sobrevive como resíduo reconhecível ou parcial aproveitável.
     let text = String(value);
+    if (text.length > 65536) return '[conteúdo omitido: mensagem excessiva para inspeção segura]';
     for (const pattern of patterns) text = text.replace(pattern, '[REDACTED]');
     text = text.replace(jsonSecret, '$1[REDACTED]$2');
+    if (text.length > 8192) text = text.slice(0, 8192) + '…[truncado]';
     return text;
 }
 

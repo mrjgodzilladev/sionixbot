@@ -76,7 +76,8 @@ test('doctor happy path: exit 0, no secret printed, database bytes untouched', (
     const beforeList = listing(dados);
     const res = runDoctor(root);
     assert.equal(res.status, 0, res.stdout + res.stderr);
-    assert.match(res.stdout, /\[OK\] Banco SQLite/);
+    assert.match(res.stdout, /\[AVISO\] Banco SQLite:/);
+    assert.match(res.stdout, /sem arquivo de lock operacional/);
     assert.match(res.stdout, /Dados operacionais não foram alterados/);
     assert.ok(!res.stdout.includes(CANARY), 'canary secret must never appear');
     assert.equal(hash(dbFile), before, 'database content unchanged');

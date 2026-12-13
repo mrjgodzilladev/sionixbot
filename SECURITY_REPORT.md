@@ -279,3 +279,19 @@ Support Report por allowlist com testes de canário; planejador de privacidade
 somente-leitura (motor destrutivo fora do pacote, SB-PRIVACY-001); inventário
 de proteção em repouso e avaliação de criptografia em
 `DATA_STORAGE_SECURITY_REPORT.md` (sem SQLCipher/dependência nova).
+
+
+---
+
+## Adendo GOV-SIONIX-016 — isolamento de testes e lifecycle
+
+- Runner oficial `scripts/run-offline.js`: classificação ancorada por argv,
+  saneamento de credenciais/proxies, recusa de boot/register fora de
+  namespace sem egress (`SB-ISO-001` documentado nos guias), supervisão de
+  grupo de processos com repasse de sinais.
+- Logger endurecido contra stdout fechado (EPIPE) e redação com teto de
+  trabalho; `destroy` limitado a 5s no shutdown (login pendente não segura
+  mais o encerramento).
+- Motor experimental de exclusão com registro de fixtures por hash
+  (pertencimento + nascimento), recusa de pré-v2 e de caminho padrão.
+- Sem dependências novas; nenhuma credencial real em ensaio algum.

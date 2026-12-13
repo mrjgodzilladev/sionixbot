@@ -94,3 +94,14 @@ outbox, recusa honesta) comportou-se bem em todos os ensaios.
 
 F-17/F-26 rebaixados pelo lock (mesmo DATA_DIR; bancos distintos com mesmo
 token seguem fora do alcance — limitação documentada).
+
+
+---
+
+## Adendo GOV-SIONIX-016
+
+| ID | Falha | Tratamento |
+| --- | --- | --- |
+| F-50 | Boot sem rede com stdout fechado (pipe) girava em EPIPE+redação | Logger protegido + teto de redação; boot sem rede falha em ~0,4s ou aguarda ocioso |
+| F-51 | SIGTERM durante login pendente segurava o shutdown | `destroy` limitado a 5s (ensaio: saída completa ~5s, lock livre) |
+| F-52 | Ensaio capaz de alcançar rede externa por engano | Runner oficial recusa boot/register fora de netns (`SB-ISO-001`); suíte verde sem egress |

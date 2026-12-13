@@ -40,12 +40,17 @@ async function main() {
                 const stopStudio = await studioStartup?.catch(() => undefined);
                 await stopStudio?.();
             } finally {
-                await client.destroy();
+                // Logout/reconexão pendente não pode segurar o encerramento:
+                // destroy limitado (o timer absoluto de exit() é o backstop).
+                await Promise.race([
+                    Promise.resolve(client.destroy()),
+                    new Promise(resolve => { const t = setTimeout(resolve, 5000); t.unref?.(); }),
+                ]);
             }
         },
         stopJobs: () => scheduler.parar(),
         closeStore: () => db.raw.close(),
-        releaseLock: () => db.instanceLock?.release(),
+        releaseLock: () => { db.instanceLock?.release(); db.outboxGuard?.release(); },
         drainTimeoutMs: 10_000,
     });
     let stopping = false;

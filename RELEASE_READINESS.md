@@ -82,3 +82,17 @@ produtiva bloqueada), catálogo de erros e guia de incidentes. Suíte 194
 testes; cobertura 77,8% linhas · 82,3% funções (segregada no QA_REPORT).
 Seguem abertos: SEC-HIST-01R, F1-RET-02/exclusão produtiva, integração real,
 Studio real, LICENSE na default, Knowledge Center e autorização de publicar.
+
+
+---
+
+## Atualização GOV-SIONIX-016 (local, sem publicação)
+
+Validação final de engenharia concluída localmente: isolamento obrigatório
+dos ensaios (runner oficial + provas em namespace sem rede), lifecycle de
+rede corrigido (causa raiz do spin era o logger sob pipe fechado; destroy
+limitado; boot sem rede falha em ~0,4s ou aguarda ocioso com shutdown
+limitado), matriz Node final reexecutada, jornadas integrais locais e
+resistência de 5 minutos sem crescimento monotônico. Seguem abertos os
+gates externos (integração real, Studio real, LICENSE na default,
+SEC-HIST-01R, exclusão produtiva, publicação). Ver `GOV-SIONIX-016.md`.

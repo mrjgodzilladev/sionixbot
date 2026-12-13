@@ -296,23 +296,20 @@ Detalhes em `QA_ENGINE_REPORT.md`, `DISCORD_AUTOMATION_REPORT.md`,
 
 ## GOV-SIONIX-013 — Compatibilidade, DATA_DIR, Doctor e distribuição
 
-Suíte final: **165 testes** (138 anteriores + DATA_DIR/Doctor/lembretes/
-harness) — verde no host (26.13.1, 165/165), em containers Node 22.18.0/
-22.24.0/24.0.0/24.24.0 sobre o código final (164 pass + 1 skip justificado de
-permissão sob root; 0 cancelled — contadores reproduzidos pelo V4),
-Playwright 8/8 no host.
+Suíte final: **206 testes** — verde no host (26.13.1), em containers
+22.18.0/22.24.0/24.0.0/24.24.0 sobre o código final (205 pass + 1 skip
+justificado de permissão sob root, 0 cancelled; PASS do teste de permissão
+sob uid 1000), e **suíte completa também em namespace sem rede**.
 Matriz de compatibilidade detalhada em `NODE_COMPATIBILITY_REPORT.md`
 (comportamentos provados por probe: binding de undefined no 24.0.0,
 `--test-isolation` ausente em toda a 22.x, keepalive de harness).
 Cobertura recalculada (V8) após correção do merge entre snapshots de
 processos no `coverage-report.js` (dedupe de funções + máximo por span):
-**79,6% linhas (3845/4832) · 81,4% funções (402/494)** na suíte de 165 —
-comparável aos 81,7%/78,4% do GOV-011 (denominadores mudaram com código
-novo). Segregado (recomputado com agrupamento explícito): arquivos novos
-(doctor+adapter+runtime-policy) 59,4% linhas (240/404) / 94,7% funções
-(18/19); resto do `dist` (núcleo anterior + ampliados) 81,4% linhas
-(3605/4428) / 80,8% funções. Denominador = arquivos efetivamente carregados
-(74 dos 85 do dist) — comparável longitudinalmente, não absoluto.
+**77,4% linhas (4295/5549) · 82,3% funções (437/531)** na suíte final de 206
+(GOV-016) — denominador só de arquivos carregados, comparável
+longitudinalmente. Segregado GOV-016: arquivos novos 013+014 64,4%/94,0%;
+resto (núcleo+ampliados) 80,1%/81,1%. Scripts de isolamento/soak fora do
+escopo `dist` (declarado).
 
 **Recálculo GOV-014 final (suíte de 194, pós-correções V4/014C):** total
 **77,8% linhas (4276/5498) · 82,3% funções (436/530)**. Segregado: arquivos
@@ -333,3 +330,15 @@ Report (stdout/JSON/arquivo); exclusão sintética com isolamento entre
 guilds, preservação de terceiros, rollback transacional e reintrodução por
 restore demonstrada. Cobertura segregada recalculada ao final da etapa
 (ver `GOV-SIONIX-014.md`).
+
+
+---
+
+## GOV-SIONIX-016 — isolamento, lifecycle e resistência
+
+Suíte final: **202 testes** no host (194 + logger 2 + offline-isolation 6);
+containers Node 22.18.0 sobre o código final (2026-12-13): **201 pass + 1 skip justificado** (suíte de 202; o 193+1 era a época de 194 testes)
+(chmod sob root), 0 cancelled; **suíte completa também verde em namespace sem
+rede** (loopback dos contratos preservado). Cobertura segregada no relatório
+de consolidação (total 77,8% linhas · 82,3% funções na suíte de 194; os testes
+novos desta onda são comportamentais). Matriz real Discord: NOT_RUN.

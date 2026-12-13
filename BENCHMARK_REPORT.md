@@ -174,3 +174,14 @@ seguem referência aspiracional, não garantia.
 
 Nenhum serviço residente novo; lock é bloqueio do kernel mantido pela
 conexão já existente do processo. Equivalentes às referências anteriores.
+
+
+---
+
+## Adendo GOV-SIONIX-016 — finais (mediana de 3, metodologia idêntica)
+
+Startup do núcleo 3,66 ms · fila simulada 500 jobs 64,5 ms · RSS inicial
+≈69,4 MB · Doctor ≈37 ms · Support Report ≈75 ms · Privacy Planner ≈1,3 ms ·
+lock acquire+release ≈0,1 ms. Perfis e soak de 5 min em pacote separado
+(`PERFORMANCE_AND_RESISTANCE_REPORT.md`): sem crescimento monotônico
+observado na janela; nenhuma proteção removida por performance.
