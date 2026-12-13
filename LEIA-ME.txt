@@ -1,162 +1,434 @@
-ATUALIZAÇÃO V1 — Este manual descreve a versão legada 2.1.0. Para a versão 3.0.0 (candidata), comece pelo README.md e pelo Knowledge Center em docs/README.md.
+============================================================
+  SIONIXBOT 3.0.0 — DO ZERO AO BOT FUNCIONANDO
+  Um tutorial passo a passo, sem pressa e sem jargão solto
+============================================================
 
-============================================================
-  SIONIXBOT — O GUIA DO ZERO AO BOT (SEM COMPLICAÇÃO)
-============================================================
 E aí, beleza?
 
-Se você nunca programou na vida e caiu de paraquedas aqui, respira fundo. Você tá no lugar certo. Este guia foi escrito pra ser tipo aquele amigo que senta do seu lado e te explica tudo com calma, sem usar palavras difíceis.
+Este arquivo é o tutorial principal do SionixBot. Ele foi escrito para
+uma pessoa que nunca criou um bot no Discord. Se você seguir os passos
+na ordem, no final você terá o seu próprio bot respondendo no seu
+servidor — sem precisar conhecer programação antes.
 
-A gente vai colocar o seu próprio bot no ar. Você só vai precisar de:
-1. Um computador (ou até celular, se for guerreiro).
-2. Uns 15 minutinhos de paciência.
+Quando um termo técnico for inevitável (token, terminal, Node.js...),
+a gente explica o que ele é na primeira vez que aparece.
 
-Bora nessa?
-
-------------------------------------------------------------
-PARTE 1: O QUE É ESSE TAL DE BOT E O TOKEN?
-------------------------------------------------------------
-Imagina que o seu servidor do Discord é uma festa. O bot é tipo o segurança ou o garçom que fica lá 24 horas por dia, sem reclamar. Ele obedece aos comandos que você dá (tipo /ban pra tirar alguém chato, ou /giveaway pra sortear um prêmio).
-
-Pra criar um bot, o Discord te dá um "Token". Pensa nele como se fosse a chave da sua casa. Se você entregar essa chave pra um estranho, ele entra na sua casa. Então, NUNCA mostre o seu Token pra ninguém!
-
-------------------------------------------------------------
-PARTE 2: DANDO VIDA AO BOT (5 MINUTINHOS)
-------------------------------------------------------------
-1. Abre esse site aqui: https://discord.com/developers/applications
-2. Clica no botão "New Application" (Nova Aplicação) e dá um nome maneiro pro seu bot (ex: "Bot do João").
-3. No menu da esquerda, clica em "Bot".
-4. Clica em "Reset Token" e depois em "Copy" (Copiar). GUARDA ESSE CÓDIGO! É o seu TOKEN.
-5. Ainda nessa página, rola até "Privileged Gateway Intents" e NÃO liga tudo de uma vez: deixe as três DESLIGADAS no começo. O SionixBot funciona só com o essencial. Se você for usar comandos por prefixo (!ping), boas-vindas para novos membros ou avisos de AFK, ligue apenas a intent necessária àquele recurso, salve — e ajuste também o arquivo .env: intents de conteúdo de mensagens/valores só são pedidas ao Discord quando ENABLE_PREFIX=1 ou ENABLE_GREETINGS=1 no .env (sem isso o bot nem sai do lugar com elas). A lista do que cada recurso precisa está em docs/permissoes.md.
-
-Agora, pra colocar ele no seu servidor:
-1. Ainda no site, clica em "OAuth2" > "URL Generator".
-2. Em "Scopes", marca a caixinha "bot" e "applications.commands".
-3. Em "Bot Permissions", marca SÓ as permissões dos recursos que você vai usar (ex.: Ver Canal, Enviar Mensagens, Incorporar Links; Gerenciar Canais e Gerenciar Cargos para tickets; Banir/Expulsar/Castigar para moderação). Evite "Administrator": ele dá controle total do servidor ao bot. A lista recomendada está em docs/permissoes.md.
-4. Copia o link que apareceu lá embaixo, cola no navegador, escolhe o seu servidor e autoriza.
-5. Se o bot não aparecer no servidor, fecha e abre o Discord de novo.
+Aviso rápido, para você não se surpreender depois: a versão 3.0.0 é
+uma candidata em Beta privado (testada por operadores nomeados). Ela
+roda de verdade, mas a validação integral junto ao Discord ainda está
+em andamento — o bot pode pedir correções suas no caminho (permissão
+faltando, por exemplo). Isso é normal e este guia mostra como resolver.
 
 ------------------------------------------------------------
-PARTE 3: LIGANDO O BOT NO SEU PC (A PARTE MAIS TEMIDA)
+ANTES DE TUDO: O QUE É CADA COISA?
 ------------------------------------------------------------
-DICA DE OURO USUÁRIOS DE WINDOWS: O Windows esconde a extensão dos arquivos. Se você renomear o ".env.example" para ".env", pode ser que ele vire ".env.txt" e o bot não ligue. Fica esperto!
 
-1. Instala o Node.js: vai em https://nodejs.org/ e baixa a versão "LTS" (é só apertar "Next" até o fim).
-2. Baixa a pasta do SionixBot e extrai em qualquer lugar.
-3. Abre a pasta do bot e procura o arquivo ".env.example".
-4. Renomeia ele pra ".env" (sem o .example no final). Se o Windows reclamar, clica em "Sim".
-5. Abre o ".env" com o Bloco de Notas e cola o seu TOKEN e o ID do servidor (clica com o botão direito no ícone do servidor no Discord > Copiar ID).
-6. Agora a parte do terminal: abre a pasta do bot, clica na barra de endereço lá em cima, digita "cmd" e aperta Enter. O terminal vai abrir.
-7. No terminal, digita: npm install (e espera uns minutinhos).
-8. Depois de instalar, digita: npm start.
+1. O QUE É O SIONIXBOT?
+   É um programa que você roda no seu computador ou num servidor
+   (uma máquina ligada pela internet, paga ou sua). Ele entra no seu
+   servidor do Discord como um membro especial — o "bot" — e executa
+   os comandos que você digita: /ping, /warn, /setup, /giveaway etc.
 
-Se aparecer no terminal "Logado como SeuBot#1234", é porque deu tudo certo! O bot tá online.
+2. O QUE ELE FAZ?
+   - Moderação: avisos, banimento temporário, timeout, limpeza de
+     mensagens, com histórico do que foi feito.
+   - Atendimento: tickets privados abertos por botão.
+   - Comunidade: sorteios, enquetes, sugestões, lembretes.
+   - Organização: cargos por botão, configuração por servidor.
+   - Diagnóstico: ele confere a própria conexão (/status) e a
+     instalação (Doctor, passo 15) sem inventar resultados.
 
-------------------------------------------------------------
-PARTE 4: NÃO QUERO DEIXAR O PC LIGADO 24H (HOST FREE)
-------------------------------------------------------------
-Se não quiser deixar o PC ligado o dia todo, dá pra hospedar de graça. O Render é um dos lugares:
-1. Cria uma conta em https://render.com/
-2. Sobe o projeto pro GitHub (se não souber, pesquisa "como subir projeto no GitHub", é rapidinho).
-3. No Render, clica em "New" > "Background Worker".
-4. Conecta o seu GitHub e escolhe o repositório do bot.
-5. Em "Build Command", coloca: npm install
-6. Em "Start Command", coloca: npm start
-7. Vai na aba "Environment Variables" e adiciona o seu TOKEN e o GUILD_ID.
-8. Clica em "Create". O bot vai ligar sozinho.
+3. O QUE É TOKEN? (guarde isso como a regra nº 1)
+   O token é a senha do seu bot. Quem tiver o token consegue se passar
+   pelo seu bot. Portanto:
+   - nunca mostre o token em print, live, issue ou commit;
+   - ele fica só no arquivo .env, na sua máquina (passo 13);
+   - se vazar, gere outro no Portal do Discord (passo 8).
 
-Nota: O plano grátis do Render "dorme" se ficar muito tempo sem uso. Não se preocupa, ele acorda sozinho quando alguém manda mensagem.
+4. O QUE É TERMINAL?
+   É a janela de texto onde você digita ordens para o computador
+   executar programas. No Windows, é o "Prompt de Comando" (cmd) ou o
+   PowerShell. No Linux/macOS, é o app Terminal. Não tenha medo dele:
+   aqui só vamos usar meia dúzia de comandos, todos escritos abaixo.
 
-------------------------------------------------------------
-PARTE 5: CONFIGURANDO O BOT (O JEITO FÁCIL)
-------------------------------------------------------------
-Agora que o bot tá online, você não precisa abrir arquivos de código pra configurar. Só usar o comando:
-/setup
-
-Ele vai te dar um menu com as opções (Logs, Tickets, Boas-vindas). Só escolher e seguir as instruções.
-Lembrete: O bot precisa ter permissão de "Ver Canal" e "Enviar Mensagens" nos canais que ele for usar.
+5. O QUE VOCÊ VAI PRECISAR ANTES DE COMEÇAR?
+   - Um computador com internet (Windows, Linux ou macOS).
+   - Uma conta no Discord, com permissão de administrar o servidor
+     onde o bot vai entrar.
+   - Uns 30–40 minutos de calma na primeira vez.
 
 ------------------------------------------------------------
-PARTE 6: CRIANDO O SEU PRIMEIRO COMANDO (DO ZERO)
+PARTE 1 — BAIXAR E INSTALAR O PROGRAMA
 ------------------------------------------------------------
-Bora criar um comando que manda um abraço? Não se assusta com o código, eu vou explicar cada pedacinho.
 
-1. Vai na pasta "src/commands/util".
-2. Copia o arquivo "ping.js" e cola com o nome "abracar.js".
-3. Abre ele com o Bloco de Notas. Vai parecer um monstro, mas a gente vai apagar quase tudo e deixar assim:
+PASSO 6 — Instalar o Node.js
+  O que é: Node.js é o programa que roda o SionixBot. Vá em
+  https://nodejs.org e baixe uma destas versões (são as únicas que o
+  bot aceita; outras são recusadas com um aviso claro):
+    - 22.18.x, ou 24.x, ou 26.13.1 ou mais nova (dentro do 26).
+  Instale clicando em Avançar até o fim. Depois feche e abra o
+  terminal de novo e confira digitando:
 
-const { SlashCommandBuilder } = require('discord.js');
-const { sucesso } = require('../../core/embed');
+      node -v
 
-module.exports = {
-  categoria: 'Diversão',
-  data: new SlashCommandBuilder()
-    .setName('abracar')
-    .setDescription('Manda um abraço pra alguém'),
-  
-  async execute({ interaction, isSlash }) {
-    if (!isSlash) return;
-    await interaction.reply({ 
-      embeds: [sucesso('Você recebeu um abraço virtual!')] 
-    });
-  }
-};
+  Resultado esperado: algo como v24.11.1. Se aparecer "node não é
+  reconhecido", feche TODAS as janelas do terminal e abra uma nova;
+  se continuar, reinstale o Node.js.
 
-4. O que cada linha faz:
-   - setName('abracar'): O nome do comando no Discord.
-   - setDescription: O textinho que aparece embaixo no menu.
-   - async execute: A parte onde o bot faz a ação.
-   - interaction.reply: O bot respondendo.
-   - sucesso('...'): Monta a caixinha bonitinha.
+PASSO 7 — Baixar o SionixBot e preparar a pasta
+  O que fazer: baixe o projeto do GitHub (botão verde "Code" →
+  "Download ZIP") ou o pacote de produção, e extraia numa pasta
+  simples, por exemplo C:\sionixbot (Windows) ou ~/sionixbot (Linux).
+  Dica: evite pastas com espaços ou nomes muito longos.
+  Resultado esperado: uma pasta com arquivos como package.json,
+  .env.example, LEIA-ME.txt e pastas como src e docs.
 
-5. Salva e reinicia o bot (Ctrl+C no terminal e "npm start").
-6. Vai no Discord e digita /abracar.
+PASSO 8 — Abrir o terminal dentro da pasta
+  Windows: abra a pasta do bot, clique na barra de endereço na parte
+  de cima, digite cmd e aperte Enter. O terminal abre já na pasta.
+  Linux/macOS: abra o terminal e digite:
 
-Parabéns, você criou seu primeiro comando!
+      cd ~/sionixbot
+
+  (troque pelo caminho da sua pasta). Resultado esperado: o endereço
+  da pasta aparece no terminal. Todos os comandos a seguir são
+  digitados aí, um por vez, apertando Enter.
+
+PASSO 9 — Criar a aplicação no Discord (a "identidade" do bot)
+  O que é: no Discord, todo bot é uma "aplicação" cadastrada no
+  site de desenvolvedores. É lá que mora o token.
+  1. Abra https://discord.com/developers/applications
+  2. Clique em "New Application", dê um nome (ex.: "Bot da Comunidade")
+     e confirme.
+  3. No menu da esquerda, clique em "Application ID" e copie o número.
+     Esse é o seu DISCORD_APPLICATION_ID (você vai usar no passo 13).
+  Resultado esperado: a página da sua aplicação aberta, com o ID visível.
+  Se o botão não responder, tente recarregar a página logado na sua
+  conta do Discord.
+
+PASSO 10 — Criar o bot e copiar o token
+  1. No menu da esquerda da aplicação, clique em "Bot".
+  2. Clique em "Reset Token" (na primeira vez ele pode pedir sua
+     senha/código de verificação), depois em "Copy".
+  3. Guarde esse código: é o DISCORD_TOKEN. Cole-o num lugar privado
+     por enquanto — a gente coloca no arquivo certo no passo 13.
+  Erro comum: copiar com espaço no começo ou no fim estraga o login.
+  Se der erro de token inválido depois, volte aqui e gere um novo.
+
+PASSO 11 — Ligar intents só com o que você vai usar
+  O que são intents: são as "permissões de leitura" do bot junto ao
+  Discord. A regra é simples: ligue o mínimo.
+  - Para funcionar só com comandos de barra (/ping etc.): não precisa
+    ligar nada.
+  - Para comandos por prefixo (!ping) e para o bot ler o texto das
+    mensagens: ligue "Message Content Intent" no Portal E coloque
+    ENABLE_PREFIX=1 no .env (passo 13). Sem os dois juntos, nada muda.
+  - Para boas-vindas a membros novos: ligue "Server Members Intent"
+    E coloque ENABLE_GREETINGS=1 no .env.
+  Na página do bot (passo 10), as três chaves ficam em "Privileged
+  Gateway Intents". Ligue só as que você realmente vai usar e clique
+  em "Save Changes".
+
+PASSO 12 — Colocar o bot no seu servidor (permissões mínimas)
+  1. Ainda na aplicação, vá em "OAuth2" → "URL Generator".
+  2. Em "Scopes", marque "bot" e "applications.commands".
+  3. Em "Bot Permissions", marque SÓ o que os recursos que você vai
+     usar pedem. Base para começar: Ver Canal e Enviar Mensagens;
+     Incorporar Links; Usar Comandos de Barra; Ler Histórico.
+     Para moderação: Banir Membros, Expulsar Membros, Castigar
+     Membros, Gerenciar Mensagens. Para tickets: Gerenciar Canais.
+     Para cargos por botão: Gerenciar Cargos.
+     IMPORTANTE: nunca marque "Administrator" — ele dá controle total
+     do servidor ao bot. A lista detalhada está em docs/permissoes.md.
+  4. Copie a URL gerada, abra no navegador, escolha seu servidor e
+     autorize. O bot aparece na lista de membros.
+  Erro comum: o bot entra, mas o cargo dele fica abaixo do cargo da
+  pessoa a moderar. Nas configurações do servidor → Cargos, arraste
+  o cargo do bot para cima das pessoas que ele precisa moderar.
+
+PASSO 13 — Configurar o arquivo .env (onde as informações ficam)
+  O que é o .env: é o arquivo de texto com as informações privadas
+  do seu bot. É aqui que o token mora.
+  1. Na pasta do bot, copie o arquivo ".env.example" e renomeie a
+     cópia para ".env".
+     ATENÇÃO, Windows: se o nome virar ".env.txt", o bot não lê.
+     Nas opções do Explorer ("Extensões de nome de arquivo"),
+     mostre as extensões e deixe só ".env".
+  2. Abra o ".env" com o Bloco de Notas (ou editor de texto) e
+     preencha:
+       DISCORD_TOKEN=cole aqui o token do passo 10 (sem espaços)
+       DISCORD_APPLICATION_ID=cole o ID do passo 9
+       GUILD_ID=cole o ID do seu servidor (no Discord: botão direito
+                no ícone do servidor → "Copiar ID"; pode ser preciso
+                ligar o "Modo Desenvolvedor" nas configurações)
+       ENABLE_PREFIX=0      (1 só se você ligou a intent no passo 11)
+       ENABLE_GREETINGS=0   (1 só se você ligou a intent de membros)
+       ENABLE_STUDIO=0      (deixe 0: o Studio é opcional e o login
+                             real dele ainda está em validação)
+  3. Salve. Nunca compartilhe esse arquivo nem o envie em issues.
+
+PASSO 14 — Instalar as dependências (o que o bot precisa para rodar)
+  O que são dependências: as bibliotecas prontas que o bot usa
+  (basicamente discord.js e dotenv). No terminal, dentro da pasta:
+
+      npm ci --ignore-scripts --no-audit --no-fund
+
+  Resultado esperado: termina sem erro e cria a pasta node_modules.
+  Se você baixou o pacote de produção (já vem compilado), use:
+
+      npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+  Erro comum: "npm não é reconhecido" → volte ao passo 6.
+  Erro comum: deu erro no meio → apague a pasta node_modules e rode
+  o comando de novo, com internet.
 
 ------------------------------------------------------------
-PARTE 7: PRIMEIROS SOCORROS (ERROS QUE TODO MUNDO COMETE)
+PARTE 2 — LIGAR, TESTAR E USAR
 ------------------------------------------------------------
-Calma, não entrou em pânico! Se algo deu errado, é normal. Todo programador (até os experientes) erra. Aqui está o guia para consertar:
 
-* ERRO: "O terminal diz que 'npm' ou 'node' não é reconhecido."
-  O QUE FAZER: Você esqueceu de instalar o Node.js ou não reiniciou o computador depois de instalar. Volta na Parte 3, passo 1.
+PASSO 15 — Rodar o Doctor (a revisão geral antes de ligar)
+  O que é: o Doctor é um diagnóstico offline do bot. Ele confere a
+  versão do Node, o .env, a pasta de dados e o banco — sem entrar no
+  Discord e sem alterar seus dados. Rode:
 
-* ERRO: "O terminal fechou sozinho logo depois que eu dei 'npm start'."
-  O QUE FAZER: Isso não é um erro! O bot só fica online enquanto a janela do terminal estiver aberta. Se você fechar, ele desliga.
+      npm run doctor
 
-* ERRO: "Deu 'Token inválido' ou 'An invalid token was provided'."
-  O QUE FAZER: O seu TOKEN no arquivo .env tá errado. Pode ter um espaço a mais, ou você copiou o código errado. Gera um novo no Developer Portal e cola de novo, sem espaços.
+  Como interpretar o resultado:
+  - "[OK]" em tudo: pode seguir para o passo 16.
+  - "[AVISO]": algo merece sua atenção, mas dá para continuar
+    (ex.: pasta de dados sem criptografia de disco — o aviso explica
+    que é uma recomendação, não um erro).
+  - "[BLOQUEADO]" ou um erro: o bot mostraria o mesmo problema ao
+    ligar. Leia a linha, corrija o que ela diz (token vazio, Node
+    errado, pasta de dados errada...) e rode de novo.
 
-* ERRO: "O bot está online, mas quando eu digito /ping ele não faz nada."
-  O QUE FAZER: Duas coisas. 1) Verifique se você ligou as três chavinhas (Parte 2, passo 5). 2) Vá nas configurações do canal no Discord e veja se o bot tem permissão de "Usar Comandos de Barra". 3) Feche e abra o Discord (às vezes o Discord demora pra carregar comandos novos).
+PASSO 16 — Registrar os comandos no servidor
+  Comandos de barra precisam ser cadastrados no seu servidor uma vez:
 
-* ERRO: "Deu 'Missing Permissions' ou 'Missing Access' no /ban."
-  O QUE FAZER: O cargo do bot precisa estar ACIMA do cargo da pessoa que você quer banir. Vá nas Configurações do Servidor > Cargos e arraste o cargo do bot pra cima.
+      npm run commands:register -- --guild SEU_ID_DO_SERVIDOR --app ID_DA_APLICACAO
 
-* ERRO: "O bot apagou minha mensagem do nada!"
-  O QUE FAZER: Na versão 3.0.0 a configuração fica no banco do bot, por servidor (nada de editar config.json na mão). Confira com /config ver e ajuste em /setup ou no Studio. Veja docs/configuracao.md.
+  (use os mesmos IDs do .env). Resultado esperado: uma linha dizendo
+  quantos comandos foram disponibilizados (39). Se der erro de
+  token/aplicação, confira os IDs no .env com os do passo 9/13.
 
-* ERRO: "Deu erro no Render (Build failed) e o bot não ligou."
-  O QUE FAZER: Você provavelmente digitou algo errado no Build Command ou no Start Command. Confere se tá exatamente "npm install" e "npm start".
+PASSO 17 — Iniciar o bot
+  No terminal, dentro da pasta:
 
-* ERRO: "Eu mudei o nome do bot no site do Discord, mas o rodapé das mensagens continua 'SionixBot'."
-  O QUE FAZER: O bot puxa o nome automaticamente ao ligar. Se você mudou no site, precisa ir no Render (ou terminal) e reiniciar o bot para ele atualizar.
+      npm start
 
-* ERRO: "O bot tá com a cor errada / eu não gosto do nome SionixBot."
-  O QUE FAZER: A cor/emoji padrão vêm de config.example.json (arquivo de referência da instalação) — na 3.0.0 eles são valores padrão do bot, não configuração por servidor. Se quiser mudar o nome do bot, vá no Developer Portal e mude o nome dele.
+  Resultado esperado: o terminal mostra uma linha parecida com
+  "Pronto como SeuBot#1234 em 1 servidor(es)." — o bot entrou.
+  Enquanto essa janela estiver aberta, o bot fica online. Fechou a
+  janela, ele desligou (de forma organizada).
+
+PASSO 18 — Confirmar que está funcionando
+  No seu servidor do Discord, digite /ping. Se o bot responder
+  "Pong!" com os tempos de latência, está tudo certo. Se não
+  responder nada:
+  - aguarde 1–2 minutos (o Discord às vezes demora a mostrar
+    comandos recém-registrados) e tente de novo;
+  - feche e abra o Discord;
+  - confira se o bot está online (bolinha verde na lista de membros);
+  - rode /status: ele mostra o estado real da conexão.
+
+PASSO 19 — Usar os comandos (o essencial)
+  - /setup — primeira configuração do servidor (módulos, canal de
+    logs, tickets, boas-vindas). Rode uma vez, com calma.
+  - /config ver — ver a configuração atual do servidor.
+  - /help — o que cada comando faz, já filtrado pelo que está ligado.
+  - Moderação: /warn, /timeout, /kick, /ban, /tempban, /softban,
+    /clear, /lock, /slowmode. Todos pedem confirmação ou registram
+    o motivo — leia a resposta do bot antes de confirmar.
+  - Comunidade: /giveaway (sorteio), /enquete, /sugestao, /lembrete.
+  - Dois comandos aparecem no menu mas estão desligados de propósito:
+    /nuke e /snipe respondem que a função está indisponível. Isso é
+    proteção, não defeito: o bot não recria canais nem lê mensagens
+    apagadas.
+  A referência completa está em docs/COMMANDS.md.
+
+PASSO 20 — Ver os logs (o que o terminal está dizendo)
+  Enquanto o bot roda, a janela do terminal é o log dele: mensagens
+  de erro aparecem nela. Se algo der errado, é a primeira coisa a
+  olhar (e a copiar, sem o token, quando você pedir ajuda).
+  Para desligar direito: Ctrl+C no terminal. O bot encerra a conexão
+  com o Discord, salva o estado e libera a pasta de dados — segundo
+  o fluxo de encerramento dele, sem pressa e sem corromper o banco.
 
 ------------------------------------------------------------
-FIM!
+PARTE 3 — ERROS COMUNS E COMO RESOLVER
 ------------------------------------------------------------
-Ufa! Chegamos ao fim. Se você chegou até aqui e o seu bot tá rodando, meus parabéns! Você é oficialmente o dono de um bot.
 
-Se precisar de ajuda, abre uma "Issue" lá no GitHub. A gente se ajuda.
+PASSO 21 — Primeiros socorros
+  - "node/npm não é reconhecido": feche e abra o terminal de novo;
+    se persistir, reinstale o Node.js (passo 6) e confira `node -v`.
+  - "Token inválido" / "An invalid token was provided": o token no
+    .env está errado ou com espaços. Gere um novo no Portal
+    (passo 10) e atualize o .env, sem espaços no começo/fim.
+  - O bot não responde a /ping: passo 18 (registrar de novo, esperar,
+    conferir online e /status).
+  - "Missing Permissions" / "Missing Access": faltou permissão do
+    cargo do bot ou posição dele na hierarquia (passo 12). Confira
+    também se o bot tem "Usar Comandos de Barra" no canal.
+  - "Já existe outra instância" / erro de lock: só um bot pode usar
+    a mesma pasta de dados por vez. Feche a outra janela do bot
+    (Ctrl+C nela) antes de ligar de novo.
+  - O terminal fechou sozinho logo após o `npm start`: leia as
+    últimas linhas — quase sempre é token, IDs ou Node errado.
+    O Doctor (passo 15) mostra o motivo provável offline.
+  - Comportamento estranho depois de mudar o .env: desligue (Ctrl+C)
+    e ligue de novo. Flags como ENABLE_PREFIX só valem na subida.
 
-Abração e bom jogo!
+------------------------------------------------------------
+PARTE 4 — HOSPEDAGEM, CONTINUIDADE E CUIDADOS
+------------------------------------------------------------
 
-Community Operations Studio V2
-- Demonstração fictícia: npm ci --ignore-scripts e npm run demo.
-- Acesse http://127.0.0.1:3840 no navegador.
-- Bot sem dashboard: configure o .env e execute npm start.
-- Dashboard real: siga docs/autenticacao.md e docs/dashboard.md.
+PASSO 22 — Hospedar num computador ou VPS (ambiente suportado)
+  O bot precisa de um lugar ligado o tempo todo. Os ambientes
+  ensaiados de verdade são:
+  - o seu próprio computador com Linux, com o terminal aberto
+    enquanto o bot roda (Windows e macOS não foram ensaiados ainda:
+    o programa deve funcionar neles, mas a gente só promete o que
+    testou);
+  - uma máquina Linux (VPS) com Node.js nas versões do passo 6, disco
+    persistente para a pasta de dados e um gerenciador de serviços
+    (ex.: systemd) reiniciando o bot se ele cair;
+  - opcionalmente, Docker/Podman com volume persistente de dados
+    (ver docs/instalacao/docker.md).
+  Não prometemos que funciona em serviços gratuitos de hospedagem
+  que "dormem" ou apagam o disco: a pasta de dados precisa existir
+  sempre, senão o bot volta como se fosse novo. O guia detalhado de
+  VPS está em docs/HOSTING.md.
+
+PASSO 23 — Manter o bot funcionando (reiniciar e continuar)
+  - Parou? Ctrl+C encerra limpo. Para ligar de novo: `npm start`.
+  - Quero que ele volte sozinho após cair? Numa VPS, configure o
+    serviço do sistema para reiniciar automaticamente (docs/HOSTING.md
+    mostra um exemplo de systemd). No PC pessoal, ele só roda com a
+    janela aberta — feche, ele dorme; abra, ele acorda.
+  - Mudou alguma coisa no .env? Desligue e ligue de novo (passo 21).
+
+PASSO 24 — Atualizar sem perder nada
+  1. Faça backup ANTES (passo 25).
+  2. Pare o bot (Ctrl+C).
+  3. Baixe a versão nova NOUTRA pasta e instale as dependências nela.
+  4. Copie o .env e a pasta de dados (ou aponte DATA_DIR para eles).
+  5. `npm run doctor` e depois `npm start`. Na primeira subida, a
+     migração do banco roda sozinha e de forma segura.
+  6. Se algo der errado: pare, volte para a pasta antiga e restaure
+     o backup. O guia completo está em docs/UPDATING.md e no
+     MIGRATION_GUIDE.md.
+
+PASSO 25 — Fazer backup (garanta a sua comunidade)
+  O que é: uma cópia do banco, guardada FORA da pasta do bot (outro
+  disco ou nuvem privada). Com o bot ligado ou desligado, no terminal:
+
+      npm run data -- backup data/sionix.db backups/sionix-<data-hora>.db
+
+  (se você usa DATA_DIR, troque data/ pelo caminho dele; crie a pasta
+  backups antes). Guarde junto o .env, em local privado: banco sem
+  token você recupera; token sem banco, você começa do zero.
+  Ritual recomendado: backup antes de atualizar e um teste de
+  restauração de vez em quando (passo 26).
+
+PASSO 26 — Recuperar os dados (restaurar um backup)
+  1. Pare o bot (Ctrl+C). O restore com o bot rodando é recusado de
+     propósito — é proteção.
+  2. Restaure para um arquivo NOVO (nome novo a cada vez — repetir o
+     mesmo nome falha de propósito) e confira:
+       npm run data -- restore backups/sionix-<data-hora>.db data/sionix-restaurado.db
+       npm run data -- report data/sionix-restaurado.db
+  3. Confira se as contagens fazem sentido. Só então, com o bot
+     parado, troque o banco atual pelo restaurado (guarde o antigo
+     para diagnóstico).
+  4. `npm run doctor` e `npm start`.
+  Guia completo: docs/BACKUP-RESTORE.md.
+
+PASSO 27 — Proteger o banco SQLite (o arquivo mais importante)
+  - O banco é um único arquivo: data/sionix.db (ou dentro do seu
+    DATA_DIR). Trate-o como o cofre da comunidade.
+  - Nunca edite esse arquivo com outro programa, nunca abra duas
+    cópias do bot sobre a mesma pasta de dados.
+  - Backups: guarde fora da máquina do bot; considere guardar uma
+    cópia criptografada (docs/privacidade/backup-criptografado.md).
+  - Se o disco sumir ou o banco corromper: não force a abertura —
+    restaure o último backup verificado (passo 26).
+
+------------------------------------------------------------
+PARTE 5 — PERSONALIZAR, CRIAR E CONTRIBUIR
+------------------------------------------------------------
+
+PASSO 28 — Personalizar o bot sem programar
+  - Pelo Discord: /setup e /config (módulos, canais, cargos) — vale
+    por servidor e fica salvo no banco.
+  - Pelo .env: prefixo (!comandos), boas-vindas, Studio e a pasta de
+    dados (DATA_DIR). Tabela completa: docs/CONFIGURATION.md.
+  - Nome e avatar do bot: no Portal do Discord (passo 9) — trocou lá,
+    reinicie o bot para ele atualizar o que mostra.
+
+PASSO 29 — Criar o seu primeiro comando
+  1. Abra a pasta src/commands/util e copie o arquivo ping.js para
+     abracar.js. (Há também um exemplo comentado pronto em
+     examples/comando-abracar.js — copie esse, é mais simples.)
+  2. No exemplo, troque o nome (setName) e a descrição, e ajuste a
+     mensagem de sucesso. O teste test/docs-examples.test.js confere
+     que o exemplo continua funcionando com a arquitetura real.
+  3. Salve, rode `npm run build`, registre de novo (passo 16) e
+     reinicie o bot. Teste /abracar no Discord.
+  Estrutura de um comando real: src/commands/util/ping.js.
+  Guia completo: docs/DEVELOPMENT.md.
+
+PASSO 30 — Adicionar uma funcionalidade maior (serviços e módulos)
+  Funcionalidades que ligam/desligam por servidor são "módulos"
+  (pasta src/modules); rotinas de fundo (lembretes, sorteios
+  vencendo) são "serviços"/tarefas agendadas sobre o banco. Antes de
+  inventar, leia docs/ARCHITECTURE.md e copie um módulo existente —
+  cada um segue o mesmo contrato de ligar/desligar pelo /setup e de
+  respeitar o módulo desligado em todos os pontos de entrada.
+  Banco: o acesso fica em src/core (store/database) — comandos novos
+  usam essas funções, nunca abrem o SQLite por conta própria.
+  Erros: siga o padrão das mensagens existentes (sucesso/erro/aviso
+  em src/core/embed.js) — o usuário sempre recebe explicação, nunca
+  um erro cru ou um silêncio.
+
+PASSO 31 — Usar o SionixBot como base de outro projeto
+  Você pode clonar o repositório, renomear a aplicação (passo 9),
+  remover os comandos que não quer e manter a base: carregador de
+  comandos, configuração por servidor, agendador, Doctor, backup e
+  testes offline. Comece por docs/DEVELOPMENT.md (como rodar testes)
+  e apague com calma, um pedaço por vez, rodando a suíte entre cada
+  corte (`npm test`). Licença MIT: pode reusar, mantendo o aviso de
+  copyright (veja LICENSE).
+
+PASSO 32 — Contribuir com o projeto
+  Leia CONTRIBUTING.md. Resumo: textos ao usuário em português
+  simples; mudança de comportamento pede teste offline; dados de
+  teste sempre fictícios; NUNCA token real em código, issue ou print.
+  Verifique com:
+
+      npm test
+      npm run doctor
+
+  antes de abrir uma Pull Request. Para pedir ajuda: docs/suporte/
+  como-pedir-ajuda.md (com o Support Report, que não vaza segredos).
+
+------------------------------------------------------------
+ENCERRAMENTO
+------------------------------------------------------------
+
+Resumo do caminho inteiro: Node instalado (passo 6) → projeto na
+pasta (7–8) → aplicação e token no Discord (9–12) → .env preenchido
+(13) → dependências (14) → Doctor (15) → registrar (16) → iniciar
+(17) → /ping respondeu (18). Daí para frente: /setup, backup, e os
+cuidados das Partes 3–5.
+
+Ficou alguma dúvida? Comece pela FAQ (docs/suporte/faq.md) e pelo
+catálogo de erros (docs/erros-operacionais.md). Se for abrir uma
+issue no GitHub, anexe o Support Report (não o .env!).
+
+Parabéns pelo seu bot — e obrigado por usar o SionixBot.
+
+- Demonstração fictícia do Studio (sem bot e sem Discord real):
+  npm ci --ignore-scripts && npm run demo, depois abra
+  http://127.0.0.1:3840 no navegador.
+- Bot real: configure o .env (passo 13) e rode npm start.
+- Painel real (opcional, ainda em validação): docs/studio/manual.md.

@@ -61,7 +61,10 @@ function main() {
     };
     copy('dist');
     copy('web');
-    for (const f of ['package-lock.json', '.env.example', 'config.example.json', 'LICENSE', 'README.md', 'MIGRATION_GUIDE.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md']) copy(f);
+    for (const f of ['package-lock.json', '.env.example', 'config.example.json', 'LICENSE', 'README.md', 'MIGRATION_GUIDE.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'LEIA-ME.txt']) copy(f);
+    // GOV-018: guias de entrada e exemplo público referenciados pelo README embarcado.
+    for (const f of ['docs/QUICKSTART.md', 'docs/INSTALL.md', 'docs/HOSTING.md', 'docs/CONFIGURATION.md', 'docs/COMMANDS.md', 'docs/DEVELOPMENT.md', 'docs/ARCHITECTURE.md', 'docs/TROUBLESHOOTING.md', 'docs/UPDATING.md', 'docs/BACKUP-RESTORE.md']) copy(f);
+    copy('examples');
     for (const f of ['docs/migracao.md', 'docs/permissoes.md', 'docs/configuracao.md', 'docs/privacidade.md', 'docs/retencao.md', 'docs/dashboard.md', 'docs/autenticacao.md', 'docs/arquitetura.md', 'docs/validacao.md', 'docs/IMPLEMENTATION-STATUS.md', 'docs/erros-operacionais.md', 'docs/incidentes.md', 'docs/ADR-V2.md', 'docs/AUDIT-V2.md', 'docs/LEGACY-AUDIT.md', 'docs/privacidade/modelo-politica-privacidade.md', 'docs/privacidade/exclusao-administrativa.md', 'docs/privacidade/retencao-planejamento.md', 'docs/privacidade/backup-criptografado.md', 'docs/seguranca/criptografia-infraestrutura.md']) copy(f);
     if (fs.existsSync(path.join(ROOT, 'docs/hospedagem.md'))) copy('docs/hospedagem.md');
     // Knowledge Center essencial (GOV-015): guias do usuário, sem relatórios de governança.
@@ -120,7 +123,9 @@ function main() {
         },
         sbom: sbomNote,
         notes: [
-            'Artefato local do GOV-013: contém alterações não commitadas sobre baseHead; não é release.',
+            dirty
+                ? 'Artefato local: contém alterações não commitadas sobre baseHead; não é release.'
+                : 'Artefato gerado de árvore limpa em baseHead; não é release pública.',
             'SHA256SUMS cobre os payloads listados; este PACKAGE_INFO.json não contém hashes de saída.',
             'Autenticidade: checksums comprovam correspondência com o hash publicado, não autoria (assinatura é decisão futura).',
         ],

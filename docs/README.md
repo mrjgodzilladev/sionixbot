@@ -12,6 +12,12 @@ Documentação do SionixBot organizada por nível de experiência. Comece pelo s
 
 Ordem canônica: instalar → criar a aplicação → preencher o `.env` → Doctor → registrar → iniciar.
 
+## Guias de entrada (por assunto, GOV-018)
+
+- [QUICKSTART](./QUICKSTART.md) · [INSTALL](./INSTALL.md) · [HOSTING](./HOSTING.md) · [CONFIGURATION](./CONFIGURATION.md) · [COMMANDS](./COMMANDS.md)
+- [DEVELOPMENT](./DEVELOPMENT.md) · [ARCHITECTURE](./ARCHITECTURE.md) · [TROUBLESHOOTING](./TROUBLESHOOTING.md) · [UPDATING](./UPDATING.md) · [BACKUP-RESTORE](./BACKUP-RESTORE.md)
+- Tutorial completo em texto puro (do zero absoluto): [../LEIA-ME.txt](../LEIA-ME.txt)
+
 ## Operação (quem administra a comunidade ou a hospedagem)
 
 - [Instalação por ambiente](./instalacao/) · [Hospedagem](./hospedagem.md) · [Docker](./instalacao/docker.md)
