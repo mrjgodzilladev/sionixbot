@@ -1,0 +1,16 @@
+node_modules
+dist
+data
+artifacts
+test-results
+coverage
+.git
+.env
+*.db
+*.db-wal
+*.db-shm
+audit-outbox.jsonl
+backups
+config.json
+.env.*
+!.env.example

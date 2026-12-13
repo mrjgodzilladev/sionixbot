@@ -1,17 +1,17 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { sucesso, erro, safeReply } = require('../../core/embed');
-const { precisaPermissao, resolverMembro } = require('../../core/permissions');
-const { logModeracao } = require('../../core/logs');
-const { check } = require('../../core/cooldown');
+const { precisaPermissao, revalidarAcao, resolverMembro } = require('../../core/permissions');
+const { finalizeModeration, auditNote } = require('../../core/moderation-audit');
+const { aguardar } = require('../../core/cooldown');
 const db = require('../../core/database');
-const config = require('../../core/config');
+const { redact } = require('../../core/redact');
 
 module.exports = {
     categoria: 'Moderação', exemplo: '!warn @fulano spam',
     data: new SlashCommandBuilder().setName('warn').setDescription('Dá um aviso').addUserOption(o => o.setName('membro').setDescription('Quem?').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Por quê?').setRequired(true)),
     async execute({ client, interaction, message, args, isSlash }) {
         const ctx = { client, interaction, message };
-        if (!check(isSlash ? interaction.user.id : message.author.id, 'warn', 2000)) return;
+        if (!await aguardar(ctx, 'warn', 2000)) return;
 
         if (isSlash) await interaction.deferReply({ flags: 64 });
 
@@ -25,29 +25,26 @@ module.exports = {
             return safeReply(ctx, { embeds: [embed] });
         }
 
+        if (!await revalidarAcao(ctx, 'ModerateMembers', alvo.id, null)) return;
+
         const guild = isSlash ? interaction.guild : message.guild;
         const mod = isSlash ? interaction.user : message.author;
+        const motivoSeguro = redact(String(motivo)).slice(0, 500);
 
-        db.addWarn(guild.id, alvo.id, mod.id, motivo);
-        const total = db.countWarns(guild.id, alvo.id);
-
-        await alvo.send({ embeds: [erro(`Você recebeu um aviso em **${guild.name}**.\n**Motivo:** ${motivo}\n**Total:** ${total}`)] }).catch(() => {});
-
-        const embed = sucesso(`**${alvo.user.tag}** levou aviso.\n**Motivo:** ${motivo}\n**Total:** ${total}`);
-        await safeReply(ctx, { embeds: [embed] });
-
-        db.registrarAcao(guild.id, mod.id, alvo.id, 'warn', motivo);
-        await logModeracao(client, { acao: 'Warn', moderador: mod, alvo: alvo.user, motivo, extra: `Total: ${total}` });
-
-        // Strikes Automáticos
-        const strikes = config.strikes;
-        if (total >= strikes.banAt) {
-            await alvo.ban({ reason: 'Limite de avisos atingido' }).catch(() => {});
-            guild.channels.cache.get(config.logs.channelId)?.send({ embeds: [erro(`**${alvo.user.tag}** foi banido automaticamente (${total} warns).`)] }).catch(() => {});
-        } else if (total >= strikes.kickAt) {
-            await alvo.kick('Limite de avisos atingido').catch(() => {});
-        } else if (total >= strikes.muteAt) {
-            await alvo.timeout(strikes.muteHours * 3600000, 'Limite de avisos atingido').catch(() => {});
+        try {
+            db.addWarn(guild.id, alvo.id, mod.id, motivoSeguro);
+        } catch (err) {
+            return safeReply(ctx, { embeds: [erro(`Não consegui registrar o aviso. Detalhe: \`${err.message}\``)] });
         }
+        let total = '?';
+        try { total = db.countWarns(guild.id, alvo.id); } catch { /* o aviso já foi gravado; a contagem é apenas exibição */ }
+
+        await alvo.send({ embeds: [erro(`Você recebeu um aviso em **${guild.name}**.\n**Motivo:** ${motivoSeguro}\n**Total:** ${total}`)] }).catch(() => {});
+
+        const audit = await finalizeModeration({ store: db, client, guildId: guild.id, moderatorId: mod.id,
+            targetId: alvo.id, action: 'warn', reason: motivoSeguro, moderatorUser: mod, targetUser: alvo.user, extra: `Total: ${total}` });
+        const note = auditNote(audit);
+        await safeReply(ctx, { embeds: [sucesso(`**${alvo.user.tag}** levou aviso.\n**Motivo:** ${motivoSeguro}\n**Total:** ${total}${note}`)] });
+
     },
 };

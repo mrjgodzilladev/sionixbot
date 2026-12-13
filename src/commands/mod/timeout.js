@@ -1,8 +1,8 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { sucesso, erro, aviso, safeReply } = require('../../core/embed');
-const { precisaPermissao, precisaBotPermissao, podePunir, resolverMembro } = require('../../core/permissions');
-const { logModeracao } = require('../../core/logs');
-const { check } = require('../../core/cooldown');
+const { revalidarAcao, precisaPermissao, precisaBotPermissao, podePunir, resolverMembro } = require('../../core/permissions');
+const { finalizeModeration, auditNote } = require('../../core/moderation-audit');
+const { aguardar } = require('../../core/cooldown');
 const db = require('../../core/database');
 
 module.exports = {
@@ -10,13 +10,13 @@ module.exports = {
     data: new SlashCommandBuilder().setName('timeout').setDescription('Silencia um membro').addUserOption(o => o.setName('membro').setDescription('Quem?').setRequired(true)).addIntegerOption(o => o.setName('minutos').setDescription('Minutos').setRequired(true).setMinValue(1).setMaxValue(40320)).addStringOption(o => o.setName('motivo').setDescription('Por quê?').setRequired(false)),
     async execute({ client, interaction, message, args, isSlash }) {
         const ctx = { client, interaction, message };
-        if (!check(isSlash ? interaction.user.id : message.author.id, 'timeout', 3000)) return;
+        if (!await aguardar(ctx, 'timeout', 3000)) return;
 
         if (isSlash) await interaction.deferReply({ flags: 64 });
 
         if (!precisaPermissao(ctx, 'ModerateMembers') || !precisaBotPermissao(ctx, 'ModerateMembers')) return;
 
-        const alvo = isSlash ? await resolverMembro(ctx, interaction.options.getUser('membro').id) : await resolverMembro(ctx, args[0]);
+        let alvo = isSlash ? await resolverMembro(ctx, interaction.options.getUser('membro').id) : await resolverMembro(ctx, args[0]);
         const minutos = isSlash ? interaction.options.getInteger('minutos') : parseInt(args[1]);
         const motivo = isSlash ? (interaction.options.getString('motivo') || 'Não informado') : (args.slice(2).join(' ') || 'Não informado');
 
@@ -27,16 +27,20 @@ module.exports = {
         }
         if (!podePunir(ctx, alvo)) return;
 
-        try {
-            await alvo.timeout(minutos * 60000, `${motivo} | Por: ${isSlash ? interaction.user.tag : message.author.tag}`);
-            const embed = sucesso(`**${alvo.user.tag}** tá de castigo por **${minutos} min**. Bora ver se aprende.\n**Motivo:** ${motivo}`);
-            await safeReply(ctx, { embeds: [embed] });
+        const action = await revalidarAcao(ctx, 'ModerateMembers', alvo.id);
+        if (!action?.target || !action.target.moderatable) return;
+        alvo = action.target;
 
-            db.registrarAcao(alvo.guild.id, isSlash ? interaction.user.id : message.author.id, alvo.id, 'timeout', motivo);
-            await logModeracao(client, { acao: 'Timeout', moderador: isSlash ? interaction.user : message.author, alvo: alvo.user, motivo, extra: `${minutos} min` });
+        const moderator = isSlash ? interaction.user : message.author;
+        try {
+            await alvo.timeout(minutos * 60000, `${motivo} | Por: ${moderator.tag}`);
         } catch (err) {
             const embed = erro(`Não consegui dar castigo. Detalhe: \`${err.message}\``);
-            await safeReply(ctx, { embeds: [embed] });
+            return safeReply(ctx, { embeds: [embed] });
         }
+        const audit = await finalizeModeration({ store: db, client, guildId: alvo.guild.id, moderatorId: moderator.id,
+            targetId: alvo.id, action: 'timeout', reason: motivo, moderatorUser: moderator, targetUser: alvo.user, extra: `${minutos} min` });
+        const note = auditNote(audit);
+        await safeReply(ctx, { embeds: [sucesso(`**${alvo.user.tag}** silenciado por **${minutos} min**.\n**Motivo:** ${motivo}${note}`)] });
     },
 };

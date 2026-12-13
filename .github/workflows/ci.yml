@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Pisos validados (GOV-013): cada major suportada no seu mínimo exato testado.
+        node-version: ['22.18.0', '24.0.0', '26.13.1']
+    steps:
+      # ── Fase de PREPARAÇÃO (rede permitida: checkout, dependências, browsers) ──
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: ${{ matrix.node-version }}
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run build
+      - if: matrix.node-version == '26.13.1'
+        run: npm audit --audit-level=high
+      # ── Prova negativa de isolamento: sem egress, fetch externo TEM de falhar ──
+      - name: Isolation proof (no egress in test container)
+        run: |
+          docker run --rm --network none node:${{ matrix.node-version }}-bookworm-slim \
+            node -e "fetch('https://discord.com/api/v10/users/@me').then(()=>{console.error('EGRESS VIVO');process.exit(1)}).catch(()=>console.log('sem egress: ok'))"
+      # ── Fase de EXECUÇÃO dos testes do produto: container sem rede, via runner oficial ──
+      # A suíte só usa loopback/fixtures; o runner sanitiza env e recusa boot fora de netns.
+      - name: Unit tests in network-less container
+        run: |
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$PWD:/work" -w /work \
+            node:${{ matrix.node-version }}-bookworm-slim \
+            sh -c "npm run build >/dev/null && node scripts/run-offline.js -- node scripts/run-tests.js"
+      # E2E isolado (GOV-017A/V4-FINAL-02): preparação do Chromium em container
+      # descartável COM rede (apt), imagem commitada localmente e execução SEM
+      # rede — o demo sobe só em loopback e nenhum recurso externo é acessado.
+      - if: matrix.node-version == '26.13.1'
+        name: Prepare Chromium image (network prep phase)
+        run: |
+          docker run -d --name pw-prep node:${{ matrix.node-version }}-bookworm-slim sleep infinity
+          docker exec pw-prep sh -c "apt-get update >/dev/null && apt-get install -y --no-install-recommends chromium >/dev/null 2>&1"
+          docker commit pw-prep sionixbot-pw:ci >/dev/null
+          docker rm -f pw-prep >/dev/null
+      - if: matrix.node-version == '26.13.1'
+        name: E2E in network-less container
+        run: |
+          docker run --rm --network none -e CHROMIUM_BIN=/usr/bin/chromium \
+            -v "$PWD:/work" -w /work \
+            sionixbot-pw:ci \
+            sh -c "npm run build >/dev/null && npx --no-install playwright test"
+      - run: node --check web/studio.js
+      - run: test -s web/index.html && test -s web/studio.css && test -s dist/web/server.js
+      - run: node scripts/check-docs.js

@@ -1,6 +1,6 @@
 {
   "prefix": "!!!",
-  "embedColor": "#5865F2",
+  "embedColor": "#102C30",
   "emoji": "🌀",
   "modules": {
     "tickets": true,
@@ -8,8 +8,8 @@
     "automod": true
   },
   "logs": {
-    "enabled": true,
-    "channelId": "1438223800402444441"
+    "enabled": false,
+    "channelId": ""
   },
   "welcome": {
     "enabled": false,
