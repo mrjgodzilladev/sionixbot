@@ -46,7 +46,7 @@ async function main() {
                     let studioTimer;
                     await Promise.race([
                         Promise.resolve(stopStudio()).catch(() => {}),
-                        new Promise(resolve => { studioTimer = setTimeout(resolve, studioMs); studioTimer.unref?.(); }),
+                        new Promise(resolve => { studioTimer = setTimeout(resolve, studioMs); }), // referenciado: nunca drenar o loop no meio do shutdown (GOV-017C/R2)
                     ]).finally(() => clearTimeout(studioTimer));
                 }
             } catch { /* Studio é best-effort; o Gateway segue abaixo */ }
@@ -56,6 +56,7 @@ async function main() {
             const result = await destroyClientBounded(client, {
                 timeoutMs: Math.min(5000, Math.max(300, left() - 2500)),
                 forceMs: Math.max(200, Math.min(2000, left() - 1200)),
+                deadlineAt: Date.now() + left(),
             });
             if (result.error) throw result.error;
         },

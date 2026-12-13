@@ -156,7 +156,7 @@ const sleepMs = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 //    visível (nunca sucesso silencioso).
 // Rejeição do destroy normal é preservada como `error` no retorno e também
 // entra no caminho forçado — nunca é confundida com sucesso limpo.
-async function destroyClientBounded(client, { timeoutMs = 5000, forceMs = 2000 } = {}) {
+async function destroyClientBounded(client, { timeoutMs = 5000, forceMs = 2000, deadlineAt = null } = {}) {
     let timer;
     let destroyError = null;
     const destroyPromise = Promise.resolve().then(() => client.destroy()).catch(error => { destroyError = error; });
@@ -199,12 +199,26 @@ async function destroyClientBounded(client, { timeoutMs = 5000, forceMs = 2000 }
         const rs = inner?.connection?.readyState;
         return rs === 0 /* CONNECTING */ || rs === 1 /* OPEN */;
     };
-    for (let attempt = 0; attempt < 4; attempt++) {
-        const live = [...snapshot, ...innerShards().filter(s => !snapshot.includes(s))].filter(isLive);
-        if (!live.length) break;
-        terminateAll();
-        await sleepMs(120);
-        if (attempt === 3) {
+    // Quiescência observada (R1): o timer interno de reconexão do
+    // @discordjs/ws é de ~500 ms — exigir janela sem atividade >= 600 ms
+    // depois do último terminate, com teto total limitado.
+    {
+        // Deadline derivado do orçamento global quando o chamador o fornece:
+        // a quiescência nunca ultrapassa o deadline (exceto o poll em curso).
+        const qDeadline = Math.min(Date.now() + 1800, deadlineAt ?? Infinity);
+        let lastActivityAt = Date.now();
+        let stillLive = [];
+        while (Date.now() < qDeadline) {
+            stillLive = [...snapshot, ...innerShards().filter(s => !snapshot.includes(s))].filter(isLive);
+            if (stillLive.length) {
+                terminateAll();
+                lastActivityAt = Date.now();
+            } else if (Date.now() - lastActivityAt >= 600) {
+                break;
+            }
+            await sleepMs(120);
+        }
+        if (stillLive.length) {
             destroyError ??= new Error('sockets do Gateway permaneceram abertos apos o cancelamento forcado');
         }
     }

@@ -252,3 +252,61 @@ local: suíte integral verde no host e no container **22.18.0 sem rede
 (282 PASS, 0 cancelled)**. Commit corretivo e nova CI registrados na
 entrega da rodada; nenhuma outra mudança de comportamento.
 - **Follow-up obrigatório (reauditoria do delta):** remover o `unref()` de `studioTimer` em `src/index.js` (mesmo padrão, teto derivado do orçamento + `clearTimeout` já presentes) com reauditoria focada; manter `deadline.unref()` como backstop intencional documentado. Não bloqueia este push; bloqueia declarar fechado o achado "shutdown abandonado em produção".
+
+**CI final da remediação:** push `455d8d0` — push 49161532354 e PR
+49161536683 **SUCCESS** nos três legs (22.18.0 inclusive), com fases
+isoladas e Playwright em container sem rede. Pacotes versionados de árvore
+limpa: produção SHA-256 `2367a721…cddbd8` (161 payloads, 326.921 B,
+dirty=false), fonte `b9ab3a11…a1b696`. Follow-up P3 registrado: remover
+`unref()` de `studioTimer` em `src/index.js` com reauditoria focada.
+
+---
+
+## GOV-017C — Remediação dos follow-ups R1–R5 (offline, sem commit)
+
+Baseline local `455d8d0` (nenhum commit/push nesta execução; lab intacto e
+bot desligado durante todo o trabalho).
+
+| ID | Classificação | Causa tratada | Correção | Evidência |
+| --- | --- | --- | --- | --- |
+| R1 | **RESOLVED** | Janela teórica de reconexão pós-lock no caminho forçado | Ordem provada empiricamente: manager destroy primeiro → terminate dos sockets internos (snapshot `strategy.shards`) → **quiescência observada ≥600 ms** sem atividade (acima do timer interno de ~500 ms) com teto limitado; erro visível se socket persistir | Gateway falso: handshake travado, peer que ignora close (pause) e multi-shard terminam com sockets fechados e **zero conexões novas após o retorno**; dispatch pós-stop não processa |
+| R2 | **RESOLVED** | `studioTimer.unref()` em `src/index.js` — mesmo modo de falha do cancelamento CI 22.18.0 | Timer referenciado (teto derivado do orçamento + `clearTimeout` no finally); `deadline.unref()` de `exit()` mantido como backstop intencional documentado | Teste de subprocesso sem outros handles: shutdown completa close/release/done em vez de drenar o loop |
+| R3 | **RESOLVED** | Getters de shard que lançam propagavam exceção | `safeStatus`/`shardPing` com try/catch por shard; leitura de `ws` já protegida | Testes com getters hostis de status e ping |
+| R4 | **RESOLVED** | Lacunas de fidelidade dos testes | Dispatch real pré-stop (prova que o canal funciona) + broadcast pós-stop; espera por condição (conexões=2) no multi-shard; casos `encerrado`, `/ping` não-slash, `application` nula, precedência resuming>connecting | `test/gateway-health.test.js` (17) + `test/shutdown-fake-gateway.test.js` (7) |
+| R5 | **RESOLVED** | Enum duplicado manualmente | `Status` importado do discord.js instalado (fallback literal apenas se o export sumir) + asserção de igualdade com o pacote instalado e cliente real pronto via gateway falso | Teste R5 + smoke de enum real |
+
+**Matriz Node executada nesta rodada (precisa):**
+
+| Ambiente | Versão exata | Resultado |
+| --- | --- | --- |
+| Host | 26.13.1 | 301 testes: 300 PASS + 1 SKIP (`age`) |
+| Container `--network none` | 22.18.0 | 301: 289 PASS + 12 SKIP, 0 FAIL/cancelled |
+| Container `--network none` | **24.0.0** (mesma da CI) | 301: 289 PASS + 12 SKIP, 0 FAIL/cancelled |
+| Container `--network none` | **24.17.0** (patch adicional) | 301: 289 PASS + 12 SKIP, 0 FAIL/cancelled |
+
+A divergência anterior era apenas documental: a CI usa 24.0.0 (piso da
+linha 24) e a validação local do complemento usou 24.17.0 (patch dentro
+da faixa suportada `>=24.0.0 <25`); ambas agora executadas sobre o mesmo
+código. Cobertura: **78,2% linhas (5650/7227) · 84,2% funções (529/628)**;
+Playwright 8/8 isolado; audit 0; segredos limpos.
+
+---
+
+## GOV-017C — Fechamento dos follow-ups R1–R5 (sem commit nesta execução)
+
+Segunda auditoria independente do delta de remediação: **PASS WITH CONDITIONS**
+(sem P0/P1/P2; resíduos apenas P3: R1–R5 daquela rodada). Tratamento:
+
+| ID | Classificação | Evidência |
+|---|---|---|
+| R1 | **ACCEPTED RISK** | Caminho forçado provado contra gateway falso (handshake travado, peer que ignora close, multi-shard): sockets fechados e zero conexões novas após o retorno. Residual teórico documentado: janela pós-retorno depende de timing do `@discordjs/ws` (timer de ~500 ms) e o caminho *normal* não faz quiescência — mitigado pela janela de observação ≥600 ms, pelo erro visível se socket persistir e pelo backstop de processo. Overshoot de quiescência derivado do restante do orçamento (`deadlineAt`) nesta rodada |
+| R2 | **RESOLVED** | `studioTimer` referenciado com teto derivado do orçamento e `clearTimeout`; regressão de subprocesso sem handles prova conclusão; `deadline.unref()` de `exit()` mantido como backstop intencional |
+| R3 | **RESOLVED** | Getters hostis por shard (status/ping) e `values()` que lança degradam para `disconnected`/`unknown` sem propagar |
+| R4 | **ACCEPTED RISK** | Controle positivo de dispatch existe no teste de destroy normal (1 evento real processado); o zero do teste forçado é corroborativo, não prova isolada — alegação corrigida neste relatório. Contagens corretas: gateway-health 25 + shutdown 8 = **33 testes focados**; suíte total **303** |
+| R5 | **RESOLVED** | `Status` importado do discord.js instalado (fallback literal só se o export sumir) + asserção de igualdade com o pacote e smoke com cliente real pronto |
+
+Validação desta rodada: host **303 testes** (302 PASS + 1 SKIP `age`);
+containers `--network none` **22.18.0 e 24.17.0** (e 24.0.0 na rodada
+anterior) verdes com os mesmos 12 skips de ambiente nomeados; nenhuma
+conexão real, nenhum commit/push (aguardando autorização), baseline
+`455d8d0` preservada no remoto.

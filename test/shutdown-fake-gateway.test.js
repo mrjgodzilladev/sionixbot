@@ -35,6 +35,7 @@ async function startFakeGateway({ readyDelayMs = 60000, pauseAfterIdentify = fal
             },
         }));
     };
+    state.broadcastDispatch = () => { for (const s of state.sockets) state.sendDispatch(s); };
     state.sendDispatch = (ws) => {
         try {
             ws.send(JSON.stringify({
@@ -146,7 +147,7 @@ test('handshake travado: race expira, força cancela de fato, sem reconexão/eve
         // Servidor despachará READY+MESSAGE_CREATE depois do início do stop:
         // se o cliente sobreviver ao cancelamento, o evento seria processado.
         const firstSocket = [...gw.state.sockets][0];
-        setTimeout(() => { try { firstSocket.send(JSON.stringify({ op: 0, t: 'READY', d: { v: 10, session_id: 'f', resume_gateway_url: `ws://127.0.0.1:${gw.port}`, application: { id: '1581726491891204170', flags: 0 }, user: { id: '1581726491891204170', username: 'fake', discriminator: '0', avatar: null, bot: true }, guilds: [] } })); gw.state.sendDispatch(firstSocket); } catch { /* fechado */ } }, 2500);
+        setTimeout(() => { try { firstSocket.send(JSON.stringify({ op: 0, t: 'READY', d: { v: 10, session_id: 'f', resume_gateway_url: `ws://127.0.0.1:${gw.port}`, application: { id: '1581726491891204170', flags: 0 }, user: { id: '1581726491891204170', username: 'fake', discriminator: '0', avatar: null, bot: true }, guilds: [] } })); gw.state.broadcastDispatch(); } catch { /* fechado */ } }, 2500);
         const stop = createShutdown({
             stopJobs: async () => { order.push('jobs'); },
             destroyClient: async () => {
@@ -211,7 +212,8 @@ test('multi-shard: força encerra os dois shards sem novas conexões', { timeout
     try {
         const login = client.login('synthetic.fake.token').then(() => 'ok').catch(() => 'err');
         await gw.state.whenIdentified();
-        await sleep(300); // deixa o segundo shard tentar conectar/identify
+        for (let i = 0; i < 40 && gw.state.connections < 2; i++) await sleep(100);
+        assert.equal(gw.state.connections, 2, 'os dois shards conectaram antes da força');
         const result = await destroyClientBounded(client, { timeoutMs: 700, forceMs: 1200 });
         assert.equal(result.forced, true);
         const atEnd = gw.state.connections;
@@ -293,4 +295,30 @@ test('orçamento global: fases lentas respeitam o deadline único e close/releas
         assert.ok(Date.now() - t0 < 3000, `concluiu em ${Date.now() - t0}ms apesar de stopJobs travado`);
         assert.deepEqual(order, ['destroy', 'close', 'release']);
     } finally { resetLifecycleForTests(); }
+});
+
+test('R2: subprocesso sem outros handles completa o shutdown (timers referenciados mantêm o loop)', { timeout: 30000 }, async () => {
+    // Regressão do cancelamento em CI 22.18.0: stopJobs nunca resolve e não
+    // detém handle algum; se os timers de race forem unref, o event loop
+    // esvazia e o processo sai ANTES de close/release. Aqui o filho deve
+    // imprimir close/release/done e sair por conclusão, não por drenagem.
+    const { spawnSync } = require('node:child_process');
+    const { join } = require('node:path');
+    const script = `
+        const { createShutdown } = require(${JSON.stringify(join(__dirname, '..', 'dist', 'core', 'lifecycle.js'))});
+        const stop = createShutdown({
+            budgetMs: 1200,
+            drainTimeoutMs: 60000,
+            stopJobs: () => new Promise(() => {}),
+            destroyClient: async () => {},
+            closeStore: () => console.log('close'),
+            releaseLock: () => console.log('release'),
+        });
+        stop().then(() => console.log('done'));
+    `;
+    const child = spawnSync(process.execPath, ['-e', script], { encoding: 'utf8', timeout: 15000 });
+    assert.equal(child.status, 0, child.stderr?.slice(0, 200));
+    assert.match(child.stdout, /close/);
+    assert.match(child.stdout, /release/);
+    assert.match(child.stdout, /done/);
 });

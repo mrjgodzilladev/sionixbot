@@ -23,15 +23,27 @@
 //                 connecting/resuming em estados mistos — F-10).
 // - unknown:      sem shards e isReady() falso/indisponível.
 
-const SHARD_READY = 0;
-const SHARD_CONNECTING = 1;
-const SHARD_RECONNECTING = 2;
-const SHARD_IDLE = 3;
-const SHARD_NEARLY = 4;
-const SHARD_DISCONNECTED = 5;
-const SHARD_WAITING_FOR_GUILDS = 6;
-const SHARD_IDENTIFYING = 7;
-const SHARD_RESUMING = 8;
+// Enumerações do discord.js instalado (14.27.0): `Status` é exportado
+// publicamente com os valores do wrapper (Ready=0 … Resuming=8). Usar a
+// constante pública evita deriva silenciosa em upgrade (R5); o fallback
+// literal só existe para builds sem o export.
+let SHARD_READY = 0, SHARD_CONNECTING = 1, SHARD_RECONNECTING = 2, SHARD_IDLE = 3,
+    SHARD_NEARLY = 4, SHARD_DISCONNECTED = 5, SHARD_WAITING_FOR_GUILDS = 6,
+    SHARD_IDENTIFYING = 7, SHARD_RESUMING = 8;
+try {
+    const { Status } = require('discord.js');
+    if (Status && typeof Status.Ready === 'number') {
+        SHARD_READY = Status.Ready;
+        SHARD_CONNECTING = Status.Connecting;
+        SHARD_RECONNECTING = Status.Reconnecting;
+        SHARD_IDLE = Status.Idle;
+        SHARD_NEARLY = Status.Nearly;
+        SHARD_DISCONNECTED = Status.Disconnected;
+        SHARD_WAITING_FOR_GUILDS = Status.WaitingForGuilds;
+        SHARD_IDENTIFYING = Status.Identifying;
+        SHARD_RESUMING = Status.Resuming;
+    }
+} catch { /* fallback literal acima */ }
 
 function shardsOf(client) {
     const shards = client?.ws?.shards;
@@ -42,17 +54,23 @@ function shardsOf(client) {
 
 // Latência válida somente se número finito >= 0 (sem coerções de
 // null/"" para 0, sem strings numéricas) — F-07.
+function safeStatus(shard) {
+    try { return shard?.status; } catch { return undefined; }
+}
+
 function shardPing(shard) {
-    const p = shard?.ping;
+    let p;
+    try { p = shard?.ping; } catch { return null; }
     return typeof p === 'number' && Number.isFinite(p) && p >= 0 ? Math.round(p) : null;
 }
 
 function isShardReady(shard) {
-    return shard?.status === SHARD_READY;
+    return safeStatus(shard) === SHARD_READY;
 }
 
 function isShardSyncing(shard) {
-    return shard?.status === SHARD_READY || shard?.status === SHARD_WAITING_FOR_GUILDS;
+    const st = safeStatus(shard);
+    return st === SHARD_READY || st === SHARD_WAITING_FOR_GUILDS;
 }
 
 /**
@@ -87,9 +105,9 @@ function evaluateGatewayHealth(client) {
     const readyShards = shards.filter(isShardReady).length;
     const syncingShards = shards.filter(isShardSyncing).length;
     let level;
-    if (shards.some(s => s?.status === SHARD_DISCONNECTED || s?.status === SHARD_IDLE || s?.status === SHARD_NEARLY)) level = 'disconnected';
-    else if (shards.some(s => s?.status === SHARD_RECONNECTING || s?.status === SHARD_RESUMING)) level = 'resuming';
-    else if (shards.some(s => s?.status === SHARD_CONNECTING || s?.status === SHARD_IDENTIFYING)) level = 'connecting';
+    if (shards.some(s => { const st = safeStatus(s); return st === SHARD_DISCONNECTED || st === SHARD_IDLE || st === SHARD_NEARLY; })) level = 'disconnected';
+    else if (shards.some(s => { const st = safeStatus(s); return st === SHARD_RECONNECTING || st === SHARD_RESUMING; })) level = 'resuming';
+    else if (shards.some(s => { const st = safeStatus(s); return st === SHARD_CONNECTING || st === SHARD_IDENTIFYING; })) level = 'connecting';
     else if (syncingShards === shards.length) level = readyShards === shards.length ? 'ready' : 'syncing';
     else level = 'disconnected';
     const operational = level === 'ready';

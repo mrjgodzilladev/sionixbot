@@ -219,3 +219,89 @@ test('/botinfo: WebSocket indisponível quando não há ping válido', async () 
         assert.doesNotMatch(text, /-1ms/);
     } finally { cleanup(); db.raw.close(); }
 });
+
+test('R3: getters hostis de shard degradam sem lancar (status e ping)', () => {
+    const hostile = {};
+    Object.defineProperty(hostile, 'status', { get() { throw new Error('boom-status'); } });
+    Object.defineProperty(hostile, 'ping', { get() { throw new Error('boom-ping'); } });
+    const h = evaluateGatewayHealth(fakeClient({ shards: [hostile] }));
+    assert.equal(h.level, 'disconnected');
+    assert.equal(h.operational, false);
+    assert.equal(h.pingMs, null);
+});
+
+test('R5: constantes do helper igualam o Status publico do discord.js instalado', () => {
+    const { Status } = require('discord.js');
+    const gh = require('../dist/core/gateway-health');
+    assert.equal(gh.SHARD_READY, Status.Ready);
+    assert.equal(gh.SHARD_CONNECTING, Status.Connecting);
+    assert.equal(gh.SHARD_WAITING_FOR_GUILDS, Status.WaitingForGuilds);
+    assert.equal(gh.SHARD_DISCONNECTED, Status.Disconnected);
+    assert.equal(gh.SHARD_RESUMING, Status.Resuming);
+    assert.notEqual(gh.SHARD_READY, 3, 'Ready do wrapper (0) difere do @discordjs/ws (3) — nao intercambiar');
+});
+
+test('precedencia: resuming vence connecting em estado misto', () => {
+    const h = evaluateGatewayHealth(fakeClient({ shards: [shard(RESUMING), shard(CONNECTING)] }));
+    assert.equal(h.level, 'resuming');
+});
+
+test('/status destruido exibe encerrado, nunca operacional', async () => {
+    const client = fakeClient({ shards: [shard(READY)], destroyed: true });
+    const data = await runStatus(client);
+    const text = JSON.stringify(data);
+    assert.match(text, /encerrado/);
+    assert.doesNotMatch(text, /✓.*operacional|Saúde:\*\* operacional/);
+});
+
+test('Studio ready() com application ausente nao lanca e recusa', () => {
+    const { discordAccess } = require('../dist/web/discord-access');
+    const client = fakeClient({ shards: [shard(READY)] });
+    client.guilds = { cache: new Map() };
+    const access = discordAccess(client, '1581726491891204170', {});
+    assert.equal(access.ready(), false);
+});
+
+test('/ping nao-slash: indisponivel quando nao operacional, ping real quando pronto', async () => {
+    const cmd = require('../dist/commands/util/ping');
+    const runPrefix = async (client, uid) => {
+        const replies = [];
+        let edited = null;
+        const message = {
+            author: { id: uid },
+            reply: async (p) => { replies.push(p); return { edit: async (p2) => { edited = p2; } }; },
+        };
+        await cmd.execute({ client, message, isSlash: false });
+        return JSON.stringify((edited || replies[0]).embeds[0].data);
+    };
+    const down = await runPrefix(fakeClient({ shards: [shard(IDLE, -1)], isReady: true }), 'm1');
+    assert.match(down, /indisponível/);
+    const up = await runPrefix(fakeClient({ shards: [shard(READY, 21)] }), 'm2');
+    assert.match(up, /21ms/);
+});
+
+test('R3: ping hostil com shard Ready degrada para null sem perder a saúde', () => {
+    const hostile = { status: 0 };
+    Object.defineProperty(hostile, 'ping', { get() { throw new Error('boom-ping'); } });
+    const h = evaluateGatewayHealth(fakeClient({ shards: [hostile] }));
+    assert.equal(h.operational, true);
+    assert.equal(h.pingMs, null);
+});
+
+test('R3: values() que lanca no meio da iteracao degrada para unknown', () => {
+    const evil = {
+        isReady: () => true,
+        ws: {
+            ping: 5,
+            shards: {
+                values() {
+                    const it = [shard(0)][Symbol.iterator]();
+                    return { next() { const v = it.next(); if (!v.done) throw new Error('boom-values'); return v; } };
+                },
+            },
+        },
+    };
+    const h = evaluateGatewayHealth(evil);
+    assert.equal(h.level, 'unknown');
+    assert.equal(h.operational, false);
+});
