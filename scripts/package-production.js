@@ -120,7 +120,9 @@ function main() {
         },
         sbom: sbomNote,
         notes: [
-            'Artefato local do GOV-013: contém alterações não commitadas sobre baseHead; não é release.',
+            dirty
+                ? 'Artefato local: contém alterações não commitadas sobre baseHead; não é release.'
+                : 'Artefato gerado de árvore limpa em baseHead; não é release pública.',
             'SHA256SUMS cobre os payloads listados; este PACKAGE_INFO.json não contém hashes de saída.',
             'Autenticidade: checksums comprovam correspondência com o hash publicado, não autoria (assinatura é decisão futura).',
         ],

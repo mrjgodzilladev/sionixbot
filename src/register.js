@@ -21,18 +21,44 @@ async function register() {
     if (application.id !== applicationId) throw new Error('O token pertence a outra aplicação.');
     const route = Routes.applicationGuildCommands(applicationId, guildId);
     const existing = await rest.get(route);
-    for (const command of commands) {
-        const current = existing.find(item => item.name === command.name && item.type === (command.type ?? 1));
-        if (current) await rest.patch(Routes.applicationGuildCommand(applicationId, guildId, current.id), { body: command });
-        else await rest.post(route, { body: command });
-    }
+    const plan = planRegistration(existing, commands);
+    for (const item of plan.patch)
+        await rest.patch(Routes.applicationGuildCommand(applicationId, guildId, item.id), { body: item.command });
+    for (const command of plan.create)
+        await rest.post(route, { body: command });
+    // Reconciliação: comandos que a candidata não tem mais são removidos do
+    // registro da guild (antes persistiam órfãos para sempre).
+    for (const obsolete of plan.remove)
+        await rest.delete(Routes.applicationGuildCommand(applicationId, guildId, obsolete.id));
     console.info(`${commands.length} comandos disponíveis no servidor informado.`);
+    if (plan.remove.length)
+        console.info(`${plan.remove.length} comando(s) obsoleto(s) removido(s) do servidor informado.`);
 }
 
-register().catch((error) => {
+// Planejamento puro (testável sem rede): casa por tipo+nome, como a API.
+function planRegistration(existing, desired) {
+    const keyOf = (c) => `${c.type ?? 1}:${c.name}`;
+    const desiredByKey = new Map(desired.map(c => [keyOf(c), c]));
+    const existingByKey = new Map(existing.map(c => [keyOf(c), c]));
+    const create = [];
+    const patch = [];
+    const remove = [];
+    for (const [key, command] of desiredByKey) {
+        const current = existingByKey.get(key);
+        if (current) patch.push({ id: current.id, command });
+        else create.push(command);
+    }
+    for (const [key, current] of existingByKey) {
+        if (!desiredByKey.has(key)) remove.push(current);
+    }
+    return { create, patch, remove };
+}
+
+if (require.main === module) register().catch((error) => {
     // Recusa de política de runtime tem causa acionável e deve ser exibida;
     // as demais falhas externas seguem com a mensagem genérica histórica.
     if (String(error?.message || '').includes('não é suportado') || String(error?.message || '').includes('SB-LOCK-001')) console.error(error.message);
     else console.error('Falha no registro. Confira token, aplicação, servidor e acesso do bot.');
     process.exitCode = 1;
 });
+module.exports = { planRegistration };

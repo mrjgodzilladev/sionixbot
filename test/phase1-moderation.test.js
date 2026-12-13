@@ -420,3 +420,72 @@ test('softban ban with unknown result but landed marker continues the flow inste
         assert.equal(job.status, 'cancelled');
     } finally { cleanup(); fresh('../dist/commands/mod/softban'); db.raw.close(); }
 });
+
+test('GOV-018 tempban: ban throws but probe confirms marker — success flow, job kept, audit recorded', async () => {
+    const db = createStore(':memory:');
+    const banReasonRef = { value: undefined };
+    const alvo = makeAlvo('100000000000000501');
+    const guild = makeGuild({ alvo, banReasonRef });
+    alvo.guild = guild;
+    alvo.ban = async (opts) => {
+        banReasonRef.value = opts.reason;
+        throw Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' });
+    };
+    const cleanup = inject({ '../dist/core/database': db, '../dist/core/config': baseConfig() });
+    fresh('../dist/commands/mod/tempban');
+    try {
+        const tempban = require('../dist/commands/mod/tempban');
+        const replies = [];
+        const interaction = makeSlash({ db, userId: '100000000000000502', alvo, guild, replies });
+        guild.members.me = { id: 'bot', permissions: { has: () => false }, permissionsIn: () => ({ has: () => true }), roles: { highest: { position: 10 } } };
+        await tempban.execute({ client: {}, interaction, isSlash: true });
+        assert.match(desc(replies), /foi banido/);
+        const job = db.raw.prepare("SELECT * FROM jobs WHERE kind='tempban'").get();
+        assert.ok(job && job.status === 'pending', 'revisão agendada mantida');
+        assert.equal(db.getHistoricoAlvo('guild', '100000000000000501')[0].acao, 'tempban');
+    } finally { cleanup(); fresh('../dist/commands/mod/tempban'); db.raw.close(); }
+});
+
+test('GOV-018 tempban: ban throws and probe says not banned (10026) — job cancelled, honest error', async () => {
+    const db = createStore(':memory:');
+    const alvo = makeAlvo('100000000000000511');
+    const guild = makeGuild({ alvo });
+    alvo.guild = guild;
+    alvo.ban = async () => { throw Object.assign(new Error('Missing Permissions'), { code: 50013, status: 403 }); };
+    guild.bans.fetch = async () => { throw Object.assign(new Error('Unknown Ban'), { code: 10026 }); };
+    const cleanup = inject({ '../dist/core/database': db, '../dist/core/config': baseConfig() });
+    fresh('../dist/commands/mod/tempban');
+    try {
+        const tempban = require('../dist/commands/mod/tempban');
+        const replies = [];
+        const interaction = makeSlash({ db, userId: '100000000000000512', alvo, guild, replies });
+        guild.members.me = { id: 'bot', permissions: { has: () => false }, permissionsIn: () => ({ has: () => true }), roles: { highest: { position: 10 } } };
+        await tempban.execute({ client: {}, interaction, isSlash: true });
+        assert.match(desc(replies), /Erro no tempban/);
+        const job = db.raw.prepare("SELECT * FROM jobs WHERE kind='tempban'").get();
+        assert.equal(job.status, 'cancelled');
+        assert.equal(db.getHistoricoAlvo('guild', alvo.id).length, 0, 'sem auditoria de sucesso falso');
+    } finally { cleanup(); fresh('../dist/commands/mod/tempban'); db.raw.close(); }
+});
+
+test('GOV-018 tempban: ban and probe both fail on network — review kept and unconfirmed audit recorded', async () => {
+    const db = createStore(':memory:');
+    const alvo = makeAlvo('100000000000000521');
+    const guild = makeGuild({ alvo });
+    alvo.guild = guild;
+    alvo.ban = async () => { throw Object.assign(new Error('fetch failed'), { code: 'ECONNRESET' }); };
+    guild.bans.fetch = async () => { throw Object.assign(new Error('fetch failed'), { code: 'ECONNRESET' }); };
+    const cleanup = inject({ '../dist/core/database': db, '../dist/core/config': baseConfig() });
+    fresh('../dist/commands/mod/tempban');
+    try {
+        const tempban = require('../dist/commands/mod/tempban');
+        const replies = [];
+        const interaction = makeSlash({ db, userId: '100000000000000522', alvo, guild, replies });
+        guild.members.me = { id: 'bot', permissions: { has: () => false }, permissionsIn: () => ({ has: () => true }), roles: { highest: { position: 10 } } };
+        await tempban.execute({ client: {}, interaction, isSlash: true });
+        assert.match(desc(replies), /Não consegui confirmar/);
+        const job = db.raw.prepare("SELECT * FROM jobs WHERE kind='tempban'").get();
+        assert.ok(job && job.status === 'pending', 'revisão mantida para verificação posterior');
+        assert.equal(db.getHistoricoAlvo('guild', alvo.id)[0].acao, 'tempban-unconfirmed');
+    } finally { cleanup(); fresh('../dist/commands/mod/tempban'); db.raw.close(); }
+});
